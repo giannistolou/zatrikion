@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Analytics from './Analytics.astro';
 import { copy } from '../copy.js';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
@@ -24,6 +25,7 @@ const shots = ['/review.png', '/play.png'];
 <html lang={lang}>
 <head>
   <meta charset="utf-8">
+  <Analytics />
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zatrikion. {t.title}</title>
   <meta name="description" content={t.lead}>

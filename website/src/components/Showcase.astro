@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Analytics from './Analytics.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import { copy } from '../copy.js';
@@ -11,6 +12,7 @@ const suffix = lang === 'el' ? '-el' : '';
 <html lang={lang}>
 <head>
   <meta charset="utf-8">
+  <Analytics />
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{t.showcaseTitle}. Zatrikion</title>
   <meta name="description" content={t.showcaseLead}>

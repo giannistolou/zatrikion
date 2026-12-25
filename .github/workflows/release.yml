@@ -15,7 +15,7 @@ jobs:
       tag: ${{ steps.read.outputs.tag }}
       new: ${{ steps.read.outputs.new }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: read
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,10 +35,10 @@ jobs:
   deb:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y make gettext dpkg-dev
       - run: sh packaging/deb/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deb
           path: dist/*.deb
@@ -48,9 +48,9 @@ jobs:
     container: ubuntu:22.04
     steps:
       - run: apt-get update && apt-get install -y curl ca-certificates git make g++ gettext file
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sh packaging/appimage/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: appimage
           path: dist/*.AppImage
@@ -63,7 +63,7 @@ jobs:
     container: fedora:${{ matrix.fedora }}
     steps:
       - run: dnf -y install git make rpm-build rpmdevtools 'dnf-command(builddep)'
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: dnf -y builddep packaging/zatrikion.spec
       - run: |
           make dist
@@ -72,7 +72,7 @@ jobs:
           spectool -g -C build/SOURCES packaging/zatrikion.spec
           echo "9380ec671a1a3234cbbded1605381f5e7ff3a975fdf276b28bff1faa73c65033  build/SOURCES/chess-2.0.0-py3-none-any.whl" | sha256sum -c
           rpmbuild -ba --define "_topdir $PWD/build" packaging/zatrikion.spec
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rpm-fedora-${{ matrix.fedora }}
           path: build/RPMS/noarch/*.rpm
@@ -84,7 +84,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: out
       - run: |

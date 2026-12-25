@@ -11,6 +11,6 @@ jobs:
     container: fedora:44
     steps:
       - run: dnf -y install git make gettext python3-pip python3-gobject python3-cairo gtk4 libadwaita librsvg2 libsecret stockfish desktop-file-utils appstream
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 -m pip install chess==2.0.0
       - run: make check
