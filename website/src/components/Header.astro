@@ -1,0 +1,21 @@
+---
+import { copy } from '../copy.js';
+const { lang, path = '' } = Astro.props;
+const t = copy[lang];
+const home = lang === 'el' ? '/el/' : '/';
+const source = 'https://github.com/giannistolou/zatrikion';
+---
+<header><div class="wrap">
+  <a class="logo" href={home}><img src="/icon.svg" alt="" width="28" height="28">Zatrikion</a>
+  <nav>
+    <a class="link" href={`${home}#features`}>{t.nav[0]}</a>
+    <a class="link showcase-link" href={`${home}showcase/`} aria-current={path === 'showcase/' ? 'page' : undefined}>{t.showcase}</a>
+    <a class="link" href={`${home}#questions`}>{t.nav[1]}</a>
+    <a class="link" href={source}>{t.nav[2]}</a>
+    <a class="btn strong" style="min-height:40px;padding:0 18px" href={`${home}#download`}>{t.download}</a>
+    <div class="lang" role="group" aria-label="Language / Γλώσσα">
+      <a href={`/el/${path}`} lang="el" aria-current={lang === 'el' ? 'true' : undefined}>ΕΛ</a>
+      <a href={`/${path}`} lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+    </div>
+  </nav>
+</div></header>

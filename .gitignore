@@ -14,3 +14,8 @@ __pycache__/
 
 # Anything that must stay on this computer
 /private/
+
+# Landing page
+website/node_modules/
+website/dist/
+website/.astro/

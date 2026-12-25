@@ -15,6 +15,7 @@ from ..i18n import _
 from . import style
 from . import ds
 from .board import Board
+from .pgnopen import save_pgn
 from .players import BADGES, MARKED, MoveList, PlayerCard, badge
 from .util import on_main, run_async
 from .widgets import BoardColumn, Split, button, icon_button, label, page
@@ -225,7 +226,8 @@ class ReviewPage:
         keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         keys.connect("key-pressed", self._key)
         split.add_controller(keys)
-        header = []
+        header = [button(_("Export PGN"),
+                         lambda: save_pgn(window, self.game["pgn"]))]
         if self.game["url"]:
             site = "Lichess" if self.game["source"] == "lichess" else "Chess.com"
             header.append(button(_("Open on {site}").format(site=site), self._open))

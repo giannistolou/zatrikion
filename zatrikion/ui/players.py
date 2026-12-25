@@ -84,7 +84,9 @@ class PlayerCard(Gtk.Box):
         heading = Gtk.Box(spacing=8)
         heading.append(self._name)
         heading.append(self._rating)
-        for widget in (heading, self._meta, taken):
+        self._taken_row = taken
+        self._pocket = Gtk.Box(spacing=4, visible=False)
+        for widget in (heading, self._meta, taken, self._pocket):
             text.append(widget)
         self.clock = Gtk.Label(css_classes=["clock"], valign=Gtk.Align.CENTER,
                                visible=False)
@@ -102,15 +104,38 @@ class PlayerCard(Gtk.Box):
             self._rating.set_label(str(rating))
             self._rating.set_tooltip_text(_("Rating {rating}").format(rating=rating))
 
-    def set_position(self, board, active):
-        by_white, by_black, lead = captured(board)
-        self._taken.show(by_white if self.colour else by_black, not self.colour)
-        ahead = lead if self.colour else -lead
-        self._lead.set_label(f"+{ahead}" if ahead > 0 else "")
+    def set_position(self, board, active, on_drop=None):
+        """on_drop(piece_type): set when this player may place a pocket piece."""
+        pockets = getattr(board, "pockets", None)
+        plain = pockets is None and type(board) is chess.Board
+        self._taken_row.set_visible(plain)
+        self._pocket.set_visible(pockets is not None)
+        if plain:
+            by_white, by_black, lead = captured(board)
+            self._taken.show(by_white if self.colour else by_black, not self.colour)
+            ahead = lead if self.colour else -lead
+            self._lead.set_label(f"+{ahead}" if ahead > 0 else "")
+        if pockets is not None:
+            self._show_pocket(pockets[self.colour],
+                              on_drop if active and board.turn == self.colour else None)
         if active and board.turn == self.colour:
             self.add_css_class("turn")
         else:
             self.remove_css_class("turn")
+
+
+    def _show_pocket(self, pocket, on_drop):
+        while child := self._pocket.get_first_child():
+            self._pocket.remove(child)
+        for kind in (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN):
+            count = pocket.count(kind)
+            if not count:
+                continue
+            symbol = chess.Piece(kind, self.colour).unicode_symbol()
+            piece = button(f"{symbol} {count}", lambda k=kind: on_drop and on_drop(k),
+                           "flat", sensitive=on_drop is not None,
+                           tooltip_text=_("Place a {piece}").format(piece=NAMES[kind]))
+            self._pocket.append(piece)
 
 
 class MoveList(Gtk.ScrolledWindow):

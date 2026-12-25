@@ -6,6 +6,9 @@ import unittest
 
 import chess
 
+from zatrikion.core import pgn, variants
+from zatrikion.core.clock import Clock
+from zatrikion.core.sound import sound_for
 from zatrikion.core import analysis, coach, importer, insights, stats
 from zatrikion.core.puzzle import Puzzle
 from zatrikion.core import explain, localplay, material
@@ -200,6 +203,64 @@ class BatchTest(unittest.TestCase):
             self.assertTrue(finished.wait(60))
             self.assertEqual(errors, [None])
             self.assertEqual(store.pending(), [])
+
+
+class VariantClockPgnTest(unittest.TestCase):
+    def test_move_sounds(self):
+        board = chess.Board()
+        heard = []
+        for san in ("e4", "d5", "exd5", "Qxd5", "Nc3", "Qe5+"):
+            before, move = board.copy(), board.parse_san(san)
+            board.push(move)
+            heard.append(sound_for(before, board, move))
+        self.assertEqual(heard, ["move", "move", "capture", "capture", "move", "check"])
+        # Stepping back and jumping ahead are silent.
+        self.assertIsNone(sound_for(board, chess.Board(), board.peek()))
+        self.assertIsNone(sound_for(chess.Board(), board, board.peek()))
+        drop = variants.new_board("crazyhouse")
+        for uci in ("e2e4", "d7d5", "e4d5", "d8d5"):
+            drop.push_uci(uci)
+        before, move = drop.copy(), chess.Move.from_uci("P@e4")
+        drop.push(move)
+        self.assertEqual(sound_for(before, drop, move), "move")
+
+    def test_variant_boards_read_lichess_moves(self):
+        board = variants.new_board("crazyhouse")
+        for uci in "e2e4 d7d5 e4d5 d8d5 P@e4".split():
+            board.push(board.parse_uci(uci))
+        self.assertEqual(board.piece_at(chess.E4), chess.Piece(chess.PAWN, chess.WHITE))
+        # Chess960 castling arrives as the king taking its own rook.
+        fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
+        board = variants.new_board("chess960", fen)
+        board.push(board.parse_uci("e1h1"))
+        self.assertEqual(board.king(chess.WHITE), chess.G1)
+        for key in variants.NAMES:
+            self.assertTrue(any(variants.start_board(key).legal_moves), key)
+
+    def test_clock_increment_pause_and_flag(self):
+        now = [0.0]
+        clock = Clock(1, 2, now=lambda: now[0])
+        clock.start(chess.WHITE)
+        now[0] = 10
+        clock.press()
+        self.assertEqual(clock.remaining(chess.WHITE), 52_000)
+        self.assertEqual(clock.running, chess.BLACK)
+        clock.pause()
+        now[0] = 500
+        self.assertEqual(clock.remaining(chess.BLACK), 60_000)
+        clock.press()
+        self.assertEqual(clock.running, chess.BLACK)
+        clock.resume()
+        now[0] = 561
+        self.assertEqual(clock.flagged(), chess.BLACK)
+
+    def test_pgn_record(self):
+        record = pgn.record('[White "Ann"]\n[WhiteElo "1500"]\n\n1. e4 e5 *')
+        self.assertEqual((record["white"], record["white_rating"], record["source"]),
+                         ("Ann", 1500, "pgn"))
+        for bad in ("", "hello", "1. e4 e4 *", '[Variant "Atomic"]\n\n1. e4 *'):
+            with self.assertRaises(ValueError):
+                pgn.record(bad)
 
 
 if __name__ == "__main__":

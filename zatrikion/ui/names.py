@@ -14,4 +14,4 @@ def speed_name(code):
 
 def site_name(code):
     return {"lichess": "Lichess", "chess.com": "Chess.com",
-            "local": _("This computer")}.get(code, code)
+            "local": _("This computer"), "pgn": "PGN"}.get(code, code)

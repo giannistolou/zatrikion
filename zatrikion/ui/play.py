@@ -7,8 +7,12 @@ from gi.repository import Adw, Gtk
 
 from .. import APP_ID
 
+from ..core import variants
 from ..i18n import _
 from . import ds
+from .friends import Friends
+from .local2 import ask_two_players
+from .pgnopen import ask_pgn
 from .util import on_main, run_async
 from .widgets import button, label
 
@@ -79,6 +83,7 @@ class PlayPage(Gtk.Stack):
         self._level.set_title(_("Level"))
         self._level.set_value(3)
         computer.add(self._level)
+        self._ai_variant = self._variant_row(computer)
         self._ai_clock = self._clock_row(computer, 4)
         computer.add(self._action(_("Start game on Lichess"), self._play_computer))
         page.append(computer)
@@ -87,6 +92,7 @@ class PlayPage(Gtk.Stack):
         self._friend = Adw.EntryRow(title=_("Lichess username"))
         self._friend.connect("entry-activated", lambda _row: self._challenge())
         friend.add(self._friend)
+        self._friend_variant = self._variant_row(friend)
         self._friend_clock = self._clock_row(friend, 4)
         friend.add(self._action(_("Send challenge"), self._challenge))
         page.append(friend)
@@ -98,11 +104,37 @@ class PlayPage(Gtk.Stack):
         daily.add(self._days)
         daily.add(self._action(_("Post game"), self._correspondence))
         page.append(daily)
-        self._online = (random_group, computer, friend, daily)
+        self._friends = Friends(window, self._challenge_friend)
+        page.append(self._friends)
 
-        local = Adw.PreferencesGroup(
+        more = Adw.PreferencesGroup(title=_("More on Lichess"))
+        for title, path in ((_("Tournaments"), "tournament"), ("Lichess TV", "tv")):
+            row = Adw.ActionRow(title=title, subtitle=f"lichess.org/{path}",
+                                activatable=True)
+            row.add_suffix(Gtk.Image.new_from_icon_name("adw-external-link-symbolic"))
+            row.connect("activated", lambda _row, p=path: Gtk.UriLauncher(
+                uri=f"https://lichess.org/{p}").launch(window, None, None))
+            more.add(row)
+        page.append(more)
+        self._more = more
+        self._online = (random_group, computer, friend, daily, self._friends)
+
+        tools = Adw.PreferencesGroup(
             title=_("On this computer"),
-            description=_("Play Stockfish without a connection or an account."))
+            description=_("These work without a connection or an account."))
+        for title, subtitle, action, handler in (
+                (_("Two players"), _("Pass the computer between turns"), _("Start"),
+                 lambda: ask_two_players(window)),
+                (_("Chess clock"), _("For a game on a real board"), _("Open"),
+                 window.open_clock),
+                (_("Analyze a game"), _("Open or paste a PGN"), _("Open PGN"),
+                 lambda: ask_pgn(window))):
+            row = Adw.ActionRow(title=title, subtitle=subtitle)
+            row.add_suffix(button(action, handler, valign=Gtk.Align.CENTER))
+            tools.add(row)
+        page.append(tools)
+
+        local = Adw.PreferencesGroup(title=_("Play Stockfish"))
         self._local_level = Adw.SpinRow.new_with_range(1, 8, 1)
         self._local_level.set_title(_("Strength"))
         self._local_level.set_value(window.settings["local_level"])
@@ -112,8 +144,6 @@ class PlayPage(Gtk.Stack):
         local.add(self._local_color)
         local.add(self._action(_("Play offline"), self._play_local))
         page.append(local)
-        self._local_group = local
-        self._page = page
         self._signed_in = False
 
     def _play_local(self):
@@ -129,16 +159,17 @@ class PlayPage(Gtk.Stack):
         for group in self._online:
             group.set_visible(online and self._signed_in)
         self._sign_in.set_visible(online and not self._signed_in)
-        if online == bool(self._local_group.get_parent()):
-            self._page.remove(self._local_group)
-            if online:
-                self._page.append(self._local_group)
-            else:  # first thing to reach for
-                self._page.insert(self._local_group, 1)
+        self._more.set_visible(online)
 
     def _clock_row(self, group, selected):
         row = Adw.ComboRow(title=_("Clock"), model=Gtk.StringList.new(
             [f"{m}+{i}" for m, i in CLOCKS]), selected=selected)
+        group.add(row)
+        return row
+
+    def _variant_row(self, group):
+        row = Adw.ComboRow(title=_("Variant"),
+                           model=Gtk.StringList.new(list(variants.NAMES.values())))
         group.add(row)
         return row
 
@@ -152,6 +183,7 @@ class PlayPage(Gtk.Stack):
         self.set_online(self.window.online)
         if not signed_in:
             self.cancel_pending()
+            self._friends.clear()
             for game_id in list(self._rows):
                 self.remove_game(game_id)
 
@@ -214,7 +246,9 @@ class PlayPage(Gtk.Stack):
     def _play_computer(self):
         minutes, increment = CLOCKS[self._ai_clock.get_selected()]
         level = int(self._level.get_value())
-        run_async(lambda: self.window.lichess.challenge_ai(level, minutes * 60, increment),
+        variant = list(variants.NAMES)[self._ai_variant.get_selected()]
+        run_async(lambda: self.window.lichess.challenge_ai(
+                      level, minutes * 60, increment, variant=variant),
                   failed=lambda error: self.window.toast(str(error)))
 
     def _challenge(self):
@@ -223,9 +257,41 @@ class PlayPage(Gtk.Stack):
             self.window.toast(_("Type a Lichess username first."))
             return
         minutes, increment = CLOCKS[self._friend_clock.get_selected()]
+        variant = list(variants.NAMES)[self._friend_variant.get_selected()]
         stream = self.window.lichess.challenge_user(
-            name, minutes * 60, increment, self._rated.get_active())
+            name, minutes * 60, increment, self._rated.get_active(), variant)
         self._wait_on(stream, _("Waiting for your opponent"))
+
+    def _challenge_friend(self, name):
+        self._friend.set_text(name)
+        self._challenge()
+
+    def rematch(self, game):
+        """The same settings with colours swapped. The other side has to accept."""
+        client, clock = self.window.lichess, game["clock"]
+        limit = clock["initial"] // 1000 if clock else None
+        increment = clock["increment"] // 1000 if clock else None
+
+        def failed(error):
+            self.window.toast(str(error))
+
+        if game["level"]:
+            run_async(lambda: client.challenge_ai(
+                game["level"], limit, increment, game["color"], game["variant"],
+                game["fen"], game["days"]), failed=failed)
+            return
+        if not game["opponent"]:
+            return
+        if clock:
+            self._wait_on(client.challenge_user(
+                game["opponent"], limit, increment, game["rated"], game["variant"],
+                game["color"], game["fen"]), _("Waiting for your opponent"))
+            self.window.toast(_("Rematch offered. It starts when your opponent accepts."))
+        else:
+            run_async(lambda: client.challenge_days(
+                game["opponent"], game["days"], game["rated"], game["variant"],
+                game["color"], game["fen"]),
+                lambda _result: self.window.toast(_("Rematch offered.")), failed)
 
     def _correspondence(self):
         days = int(self._days.get_value())

@@ -9,6 +9,11 @@ from .board import Board
 from .util import run_async
 from .widgets import BoardColumn, Split, button, label
 
+THEMES = (("mix", _("Any")), ("fork", _("Fork")), ("pin", _("Pin")),
+          ("skewer", _("Skewer")), ("mateIn1", _("Mate in 1")),
+          ("mateIn2", _("Mate in 2")), ("hangingPiece", _("Hanging piece")),
+          ("endgame", _("Endgame")), ("opening", _("Opening")),
+          ("sacrifice", _("Sacrifice")))
 DIFFICULTIES = ("easiest", "easier", "normal", "harder", "hardest")
 
 
@@ -44,12 +49,23 @@ class PuzzlesPage(Adw.Bin):
                                     subtitle=_("Counts for your Lichess puzzle rating"))
         options.append(self._rated)
 
+        themes = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, row_spacing=ds.S1,
+                             column_spacing=ds.S1, max_children_per_line=4)
+        first = None
+        for key, name in THEMES:
+            chip = Gtk.ToggleButton(label=name, group=first,
+                                    active=key == window.settings["puzzle_theme"])
+            first = first or chip
+            chip.connect("toggled", self._theme_picked, key)
+            themes.append(chip)
+
         panel = ds.box(
             ds.box(self._heading, self._info, gap=ds.S1),
             ds.box(self._feedback,
                    button(_("Next puzzle"), self.load, "pill", "suggested-action"),
                    hints,
                    button(_("Daily puzzle"), lambda: self.load(daily=True), "pill")),
+            ds.box(label(_("Theme"), "heading"), themes, gap=ds.S2),
             options,
             label(_("Puzzles come from Lichess and need a connection."), "dim", "caption"),
             gap=ds.S5)
@@ -58,6 +74,11 @@ class PuzzlesPage(Adw.Bin):
         self._info.connect("notify::label", lambda w, _p: w.set_visible(bool(w.get_label())))
         self.connect("map", lambda _widget: self._loaded or self.load())
         self.set_signed_in(False)
+
+    def _theme_picked(self, chip, key):
+        if chip.get_active():
+            self.window.settings["puzzle_theme"] = key
+            self.load()
 
     def set_signed_in(self, signed_in):
         self._rated.set_sensitive(signed_in)
@@ -68,6 +89,7 @@ class PuzzlesPage(Adw.Bin):
         self._request += 1
         request = self._request
         client = self.window.lichess
+        theme = self.window.settings["puzzle_theme"]
         difficulty = self.window.settings["puzzle_difficulty"]
         rated = self._rated.get_active() and client.token and not daily
         self._say(_("Loading"))
@@ -77,8 +99,8 @@ class PuzzlesPage(Adw.Bin):
             if daily:
                 return Puzzle(client.puzzle_daily())
             if rated:
-                return Puzzle(client.puzzle_batch(difficulty))
-            return Puzzle(client.puzzle_next(difficulty))
+                return Puzzle(client.puzzle_batch(difficulty, theme))
+            return Puzzle(client.puzzle_next(difficulty, theme))
 
         def done(puzzle):
             if request != self._request:
@@ -89,7 +111,9 @@ class PuzzlesPage(Adw.Bin):
             self.board.orientation = puzzle.color
             self._heading.set_label(_("White to play") if puzzle.color
                                     else _("Black to play"))
-            self._info.set_label(_("Daily puzzle") if daily else "")
+            self._theme = "mix" if daily else theme
+            self._info.set_label(_("Daily puzzle") if daily
+                                 else "" if theme == "mix" else dict(THEMES)[theme])
             self._say(_("Find the best move."))
             self._show()
 
@@ -124,7 +148,8 @@ class PuzzlesPage(Adw.Bin):
             if change is not None:
                 self._info.set_label(_("Rating {change}").format(change=f"{change:+d}"))
 
-        run_async(lambda: client.puzzle_solve(puzzle_id, win), done,
+        theme = self._theme
+        run_async(lambda: client.puzzle_solve(puzzle_id, win, theme=theme), done,
                   lambda error: self.window.toast(str(error)))
 
     def _move(self, move):

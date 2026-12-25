@@ -45,6 +45,10 @@ _CSS = """
   --accent-color: {primary};
   --success-color: {success};              --error-color: {danger};
 }}
+button.clockface {{ border-radius: 28px; background: {surface_container};
+  color: {on_surface}; min-height: 220px; }}
+button.clockface.running {{ background: {primary}; color: {on_primary}; }}
+.face-time {{ font-family: Literata, serif; font-weight: 600; font-size: 56px; }}
 window {{ font-family: Commissioner, "Adwaita Sans", sans-serif; font-size: 15px; }}
 
 /* Type: Literata for headings, Commissioner for the rest */

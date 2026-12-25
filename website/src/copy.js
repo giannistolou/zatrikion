@@ -1,0 +1,98 @@
+export const copy = {
+  en: {
+    tour: 'A short tour of Zatrikion: the games list, a game review and the stats', playTour: 'Play the tour', pauseTour: 'Pause the tour',
+    version: 'Latest version:', allReleases: 'All releases on GitHub',
+    showcase: 'Showcase', allApp: 'See the whole app', showcaseTitle: 'See the whole app',
+    showcaseLead: 'Short videos of each part of Zatrikion, recorded from the app with made-up players and games.',
+    chapters: [
+      ['play', 'Play Stockfish', 'A game on your own computer, at the strength you pick.'],
+      ['table', 'Two players and chess clock', 'Share the computer, or use it as the clock for a real board.'],
+      ['review', 'Game review', 'Step through a game, see the best move and try your own.'],
+      ['stats', 'Stats and practice', 'How you are doing, where it goes wrong, and positions to practise.'],
+      ['puzzles', 'Puzzles', 'Lichess puzzles, shown here with a demo position.'],
+      ['looks', 'Preferences, dark theme and narrow window', 'Make it yours, on a wide or a small window.'] ],
+    nav: ['Features', 'Questions', 'Source code'],
+    download: 'Download', cta: 'Download for Linux', code: 'View the code',
+    title: 'Play, then see where it went wrong.',
+    lead: 'A chess app for Linux. Play on Lichess, solve puzzles and review your games with Stockfish on your own computer.',
+    alt: ['A game review with the board, the evaluation graph and the list of moves', 'The home screen of Zatrikion'],
+    featuresTitle: 'From the game to the lesson',
+    groups: [
+      { title: 'Understand your games', intro: 'Stockfish looks at every move, on your computer.', items: [
+        ['search', 'Game review', 'Best moves, mistakes, blunders and why.'],
+        ['retry', 'Try another move', 'Play your own idea and watch the evaluation change.'],
+        ['chart', 'Stats and practice', 'See patterns and practise positions from your own mistakes.'] ] },
+      { title: 'Play and train', intro: 'One place for your next game and your past ones.', items: [
+        ['play', 'Play on Lichess or offline', 'Rapid and slower games, or a game against Stockfish.'],
+        ['puzzle', 'Lichess puzzles', 'Sign in and keep solving.'],
+        ['import', 'Bring your games', 'Import from Lichess and Chess.com.'] ] },
+    ],
+    privacyTitle: 'Your games stay with you',
+    privacy: [
+      ['Stored on your computer', 'Games, analysis and settings are not uploaded to us.'],
+      ['No telemetry', 'The app talks to Lichess and Chess.com. The optional coach is off until you turn it on.'],
+      ['Fair play', 'Engine help is switched off while a real-time Lichess game is running.'] ],
+    downloadTitle: 'Get Zatrikion',
+    downloadIntro: 'Free and open source, under GPL-3.0.',
+    packages: [
+      ['AppImage', 'For most Linux distributions.', './Zatrikion.AppImage', 'Get the AppImage'],
+      ['DEB', 'For Debian and Ubuntu.', 'sudo apt install ./zatrikion.deb', 'Get the DEB'],
+      ['RPM', 'For Fedora 43 and 44.', 'sudo dnf install ./zatrikion-*.rpm', 'Get the RPM'] ],
+    faqTitle: 'Questions',
+    faq: [
+      ['Do I need an account?', 'No. You can play Stockfish offline. Sign in to Lichess to play online and solve puzzles.'],
+      ['Can I play on Chess.com?', 'No. Chess.com only offers a read-only API, so Zatrikion can import your finished games but cannot play there.'],
+      ['Is there a Windows or Mac version?', 'No. Zatrikion is a Linux app for now.'],
+      ['What is the name?', 'Zatrikion (ζατρίκιον) is the Byzantine Greek word for chess.'] ],
+    made: ['A side project by ', 'Giannis Apostolou', '. Made by Brown Bear.'],
+    legal: 'Not affiliated with Lichess or Chess.com.',
+  },
+  el: {
+    tour: 'Σύντομη περιήγηση στο Zatrikion: η λίστα παρτίδων, η ανάλυση και τα στατιστικά', playTour: 'Αναπαραγωγή', pauseTour: 'Παύση',
+    version: 'Τελευταία έκδοση:', allReleases: 'Όλες οι εκδόσεις στο GitHub',
+    showcase: 'Περιήγηση', allApp: 'Δες όλη την εφαρμογή', showcaseTitle: 'Δες όλη την εφαρμογή',
+    showcaseLead: 'Σύντομα βίντεο για κάθε μέρος του Zatrikion, από την ίδια την εφαρμογή, με φανταστικούς παίκτες και παρτίδες.',
+    chapters: [
+      ['play', 'Παίξε με το Stockfish', 'Μια παρτίδα στον υπολογιστή σου, στη δυσκολία που διαλέγεις.'],
+      ['table', 'Δύο παίκτες και χρονόμετρο', 'Μοιραστείτε τον υπολογιστή ή κάντε τον χρονόμετρο για κανονική σκακιέρα.'],
+      ['review', 'Ανάλυση παρτίδας', 'Δες την παρτίδα κίνηση κίνηση, την καλύτερη συνέχεια και δοκίμασε τη δική σου.'],
+      ['stats', 'Στατιστικά και εξάσκηση', 'Πώς τα πας, πού γίνεται το λάθος και θέσεις για εξάσκηση.'],
+      ['puzzles', 'Γρίφοι', 'Γρίφοι του Lichess, εδώ με μια δοκιμαστική θέση.'],
+      ['looks', 'Ρυθμίσεις, σκούρο θέμα και στενό παράθυρο', 'Φέρ’ την στα μέτρα σου, σε μεγάλο ή μικρό παράθυρο.'] ],
+    nav: ['Δυνατότητες', 'Ερωτήσεις', 'Κώδικας'],
+    download: 'Λήψη', cta: 'Λήψη για Linux', code: 'Δες τον κώδικα',
+    title: 'Παίξε και δες πού χάθηκε η παρτίδα.',
+    lead: 'Εφαρμογή σκακιού για Linux. Παίξε στο Lichess, λύσε γρίφους και ανάλυσε τις παρτίδες σου με το Stockfish στον υπολογιστή σου.',
+    alt: ['Ανάλυση παρτίδας με τη σκακιέρα, το γράφημα αξιολόγησης και τις κινήσεις', 'Η αρχική οθόνη του Zatrikion'],
+    featuresTitle: 'Από την παρτίδα στο μάθημα',
+    groups: [
+      { title: 'Κατάλαβε τις παρτίδες σου', intro: 'Το Stockfish εξετάζει κάθε κίνηση, στον υπολογιστή σου.', items: [
+        ['search', 'Ανάλυση παρτίδας', 'Καλύτερες κινήσεις, λάθη, σοβαρά σφάλματα και το γιατί.'],
+        ['retry', 'Δοκίμασε άλλη κίνηση', 'Παίξε τη δική σου ιδέα και δες πώς αλλάζει η αξιολόγηση.'],
+        ['chart', 'Στατιστικά και εξάσκηση', 'Δες τι επαναλαμβάνεται και εξασκήσου σε θέσεις από τα λάθη σου.'] ] },
+      { title: 'Παίξε και προπονήσου', intro: 'Η επόμενη παρτίδα και οι παλιές σου, σε ένα μέρος.', items: [
+        ['play', 'Στο Lichess ή εκτός σύνδεσης', 'Παρτίδες rapid και πιο αργές, ή με αντίπαλο το Stockfish.'],
+        ['puzzle', 'Γρίφοι του Lichess', 'Συνδέσου και συνέχισε να λύνεις.'],
+        ['import', 'Φέρε τις παρτίδες σου', 'Εισαγωγή από Lichess και Chess.com.'] ] },
+    ],
+    privacyTitle: 'Οι παρτίδες σου μένουν σε σένα',
+    privacy: [
+      ['Στον υπολογιστή σου', 'Παρτίδες, αναλύσεις και ρυθμίσεις δεν ανεβαίνουν σε εμάς.'],
+      ['Χωρίς τηλεμετρία', 'Η εφαρμογή συνδέεται με Lichess και Chess.com. Ο προαιρετικός προπονητής μένει κλειστός ώσπου να τον ανοίξεις.'],
+      ['Τίμιο παιχνίδι', 'Η βοήθεια της μηχανής απενεργοποιείται όσο παίζεται ζωντανή παρτίδα στο Lichess.'] ],
+    downloadTitle: 'Κατέβασε το Zatrikion',
+    downloadIntro: 'Δωρεάν και ανοιχτού κώδικα, με άδεια GPL-3.0.',
+    packages: [
+      ['AppImage', 'Για τις περισσότερες διανομές Linux.', './Zatrikion.AppImage', 'Λήψη AppImage'],
+      ['DEB', 'Για Debian και Ubuntu.', 'sudo apt install ./zatrikion.deb', 'Λήψη DEB'],
+      ['RPM', 'Για Fedora 43 και 44.', 'sudo dnf install ./zatrikion-*.rpm', 'Λήψη RPM'] ],
+    faqTitle: 'Ερωτήσεις',
+    faq: [
+      ['Χρειάζομαι λογαριασμό;', 'Όχι. Μπορείς να παίξεις με το Stockfish εκτός σύνδεσης. Για online παρτίδες και γρίφους συνδέεσαι στο Lichess.'],
+      ['Μπορώ να παίξω στο Chess.com;', 'Όχι. Το Chess.com δίνει μόνο ανάγνωση, οπότε το Zatrikion εισάγει τις τελειωμένες παρτίδες σου αλλά δεν παίζει εκεί.'],
+      ['Υπάρχει για Windows ή Mac;', 'Όχι. Προς το παρόν το Zatrikion είναι εφαρμογή για Linux.'],
+      ['Τι σημαίνει το όνομα;', 'Ζατρίκιον ονόμαζαν το σκάκι στα βυζαντινά ελληνικά.'] ],
+    made: ['Προσωπικό έργο του ', 'Γιάννη Αποστόλου', '. Από το Brown Bear.'],
+    legal: 'Δεν συνδέεται με το Lichess ή το Chess.com.',
+  },
+};

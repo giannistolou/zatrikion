@@ -7,7 +7,9 @@ DEFAULTS = {"lichess_user": "", "chesscom_user": "", "engine_path": "", "depth":
             "workers": max(1, (os.cpu_count() or 2) // 2), "puzzle_difficulty": "normal",
             "coach_tool": "", "coach_allowed": [], "welcomed": False,
             "theme": "system", "local_level": 3,
-            "auto_analyze": True, "auto_count": 50}
+            "auto_analyze": True, "auto_count": 50,
+            "show_chat": True, "sounds": True, "puzzle_theme": "mix", "variant": "standard",
+            "two_clock": 3, "two_flip": True, "clock_control": 3}
 
 
 class Settings:

@@ -1,0 +1,124 @@
+---
+import '../styles/global.css';
+import { copy } from '../copy.js';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { latestRelease } from '../release.js';
+const { lang } = Astro.props;
+const t = copy[lang];
+const release = await latestRelease();
+const tour = lang === 'el' ? '/tour-el' : '/tour';
+const prefix = ['./', 'sudo apt install ./', 'sudo dnf install ./'];
+const source = 'https://github.com/giannistolou/zatrikion';
+const icons = {
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  puzzle: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  import: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  retry: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+};
+const shots = ['/review.png', '/play.png'];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zatrikion. {t.title}</title>
+  <meta name="description" content={t.lead}>
+  <link rel="icon" href="/icon.svg">
+</head>
+<body>
+  <Header lang={lang} />
+  <main>
+    <div class="wide hero"><div class="tile">
+      <div class="copy">
+        <h1>{t.title}</h1>
+        <p>{t.lead}</p>
+        <div class="actions">
+          <a class="btn strong" href="#download">{t.cta}</a>
+          <a class="btn secondary" href={source}>{t.code}</a>
+        </div>
+      </div>
+      <div class="tour">
+        <figure class="shot">
+          <video muted loop playsinline preload="metadata" width="1000" height="720" poster={`${tour}.png`} aria-label={t.tour}>
+            <source src={`${tour}.webm`} type="video/webm">
+            <source src={`${tour}.mp4`} type="video/mp4">
+          </video>
+        </figure>
+        <div class="actions">
+          <a class="btn secondary" href={`${lang === 'el' ? '/el/' : '/'}showcase/`}>{t.allApp}</a>
+          <button type="button" class="btn secondary" data-play={t.playTour} data-pause={t.pauseTour}>{t.playTour}</button>
+        </div>
+      </div>
+    </div></div>
+
+    <section class="wrap" id="features">
+      <h2>{t.featuresTitle}</h2>
+      {t.groups.map((g, i) => (
+        <div class="group">
+          {i === 1 && <figure class="shot"><img src={shots[1]} alt={t.alt[1]}></figure>}
+          <div>
+            <h3>{g.title}</h3>
+            <p class="muted">{g.intro}</p>
+            <ul class="features">
+              {g.items.map(([icon, name, line]) => (
+                <li>
+                  <span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" set:html={icons[icon]} /></span>
+                  <div><strong>{name}</strong><span>{line}</span></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {i === 0 && <figure class="shot"><img src={shots[0]} alt={t.alt[0]}></figure>}
+        </div>
+      ))}
+    </section>
+
+    <section class="wrap">
+      <div class="privacy">
+        <h2>{t.privacyTitle}</h2>
+        <div class="cols">{t.privacy.map(([a, b]) => <p><strong style="color:var(--on-inverse)">{a}</strong>{b}</p>)}</div>
+      </div>
+    </section>
+
+    <section class="wrap" id="download">
+      <h2>{t.downloadTitle}</h2>
+      <p class="muted" style="margin-top:12px">{t.downloadIntro} {release.version && `${t.version} ${release.version}.`}</p>
+      <div class="downloads">
+        {t.packages.map(([name, who, cmd, button], i) => {
+          const files = release.packages[i];
+          return (
+            <div class="card">
+              <h3>{name}</h3><p>{who}</p><code>{files.length === 1 ? prefix[i] + files[0].name : cmd}</code>
+              <div class="actions">
+                {files.length === 0 && <a class="btn secondary" href={release.page}>{button}</a>}
+                {files.length === 1 && <a class="btn secondary" href={files[0].url}>{button}</a>}
+                {files.length > 1 && files.map((f) => <a class="btn secondary" href={f.url}>{`${name} ${f.name.match(/fc(\d+)/)?.[1] ?? f.name}`}</a>)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p style="margin-top:24px;font-size:15px"><a href={release.page}>{t.allReleases}</a></p>
+    </section>
+
+    <section class="wrap" id="questions">
+      <h2>{t.faqTitle}</h2>
+      <div class="faq">{t.faq.map(([q, a], i) => <details name="faq" open={i === 0}><summary>{q}</summary><p>{a}</p></details>)}</div>
+    </section>
+  </main>
+  <Footer lang={lang} />
+  <script>
+    const video = document.querySelector('.tour video');
+    const button = document.querySelector('.tour button');
+    const label = () => { button.textContent = video.paused ? button.dataset.play : button.dataset.pause; };
+    video.addEventListener('play', label);
+    video.addEventListener('pause', label);
+    button.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
+  </script>
+</body>
+</html>

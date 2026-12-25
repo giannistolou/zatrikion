@@ -9,12 +9,13 @@ import chess
 import chess.pgn
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from ..core import localplay
+from ..core import localplay, variants
 from ..core.analysis import open_engine
 from ..i18n import _
 from . import ds
 from .board import Board
 from .celebrate import ResultOverlay
+from .chat import Chat
 from .players import MoveList, PlayerCard
 from .util import on_main, run_async
 from .widgets import BoardColumn, Split, button, icon_button, label, page
@@ -25,6 +26,7 @@ STATUS = {
     "mate": _("Checkmate"), "resign": _("Resignation"), "stalemate": _("Stalemate"),
     "timeout": _("A player left"), "outoftime": _("Time ran out"),
     "draw": _("Draw"), "aborted": _("Game aborted"), "noStart": _("Game not started"),
+    "variantEnd": _("Game over"),
 }
 
 
@@ -58,6 +60,7 @@ class GameView:
         self._offer = ds.box(gap=ds.S2, visible=False, css_classes=["tile"])
         panel.append(self._offer)
         self.moves = MoveList(self._view)
+        self.panel = panel
         panel.append(ds.box(self.moves, css_classes=["tile"], vexpand=True))
         steps = ds.box(horizontal=True, gap=ds.S2, halign=Gtk.Align.CENTER)
         for icon, text, delta in (
@@ -94,10 +97,12 @@ class GameView:
                 position.pop()
         last = position.peek() if position.move_stack else None
         live = self._viewing is None and not self.over
-        self.board.orientation = self.color
-        self.board.show_position(position, last, self.color if live else None)
+        self.board.orientation = self.orientation()
+        movable = self.movable() if live else None
+        self.board.show_position(position, last, movable)
         for card in self.cards:
-            card.set_position(position, live)
+            drop = self.board.hold if card.colour == movable else None
+            card.set_position(position, live, drop)
         replay = self._position.root()
         sans = []
         for move in self._position.move_stack:
@@ -106,6 +111,12 @@ class GameView:
         self.moves.show_moves(sans, len(position.move_stack))
         if self._viewing is None:
             self.moves.to_end()
+
+    def orientation(self):
+        return self.color
+
+    def movable(self):
+        return self.color
 
     def turn_text(self):
         position = self._position
@@ -159,6 +170,7 @@ class LiveGame(GameView):
         self._stream = None
         self._seen_running = False
         self._offer_kind = None
+        self._details = {}  # variant, clock and opponent, for a rematch
 
         self._offer_text = label()
         self._offer.append(self._offer_text)
@@ -175,8 +187,12 @@ class LiveGame(GameView):
             "pill", "destructive-action")
         self._review_button = button(_("Analyze this game"), self._review, "pill",
                                      "suggested-action", visible=False)
+        self._rematch_button = button(_("Rematch"), self._rematch, "pill", visible=False)
         self.set_actions(self._claim_button, self._draw_button, self._abort_button,
-                         self._resign_button, self._review_button)
+                         self._resign_button, self._rematch_button, self._review_button)
+        self.chat = Chat(window, self._say, self._report)
+        self.chat.set_visible(False)
+        self.panel.insert_child_after(self.chat, self.moves.get_parent())
         self.status.set_label(_("Connecting to Lichess"))
 
         self._timer = GLib.timeout_add(100, self._tick)
@@ -219,6 +235,7 @@ class LiveGame(GameView):
             self.color = (chess.BLACK if event.get("black", {}).get("id") == me
                           else chess.WHITE)
             self._initial_fen = event.get("initialFen", "startpos")
+            self._read_details(event)
             for card, color in zip(self.cards, (not self.color, self.color)):
                 player = event["white" if color else "black"]
                 if "aiLevel" in player:
@@ -230,17 +247,51 @@ class LiveGame(GameView):
             self._update(event["state"])
         elif kind == "gameState":
             self._update(event)
+        elif kind == "chatLine" and event.get("room") == "player":
+            self.chat.add(event.get("username", ""), event.get("text", ""))
         elif kind == "opponentGone" and not self.over:
             gone = event.get("gone")
             self._claim_button.set_visible(gone and event.get("claimWinInSeconds") == 0)
             if gone:
                 self.status.set_label(_("Your opponent left the game."))
 
+    def _read_details(self, event):
+        variant = event.get("variant", {}).get("key", "standard")
+        opponent = event.get("black" if self.color else "white", {})
+        self._details = {
+            "variant": variant, "rated": event.get("rated", False),
+            "clock": event.get("clock"), "days": event.get("daysPerTurn"),
+            "level": opponent.get("aiLevel"), "opponent": opponent.get("name"),
+            "color": "black" if self.color else "white",  # colours swap
+            "fen": None if self._initial_fen == "startpos"
+            or variant not in ("fromPosition", "chess960") else self._initial_fen}
+        if variant in variants.NAMES and variant != "standard":
+            self.page.set_title(_("Lichess game") + " · " + variants.NAMES[variant])
+        human = self._details["level"] is None and self._details["opponent"]
+        self.chat.set_visible(bool(human))
+        if human:
+            self.chat.opponent = self._details["opponent"]
+            run_async(lambda: self.window.lichess.chat_history(self.game_id),
+                      self.chat.load, lambda error: None)  # history is optional
+
+    def _say(self, text, failed):
+        run_async(lambda: self.window.lichess.chat(self.game_id, text),
+                  failed=lambda error: failed(str(error)))
+
+    def _report(self):
+        self._open_browser()
+
+    def _variant(self):
+        return self._details.get("variant", "standard")
+
+    def _rematch(self):
+        self._rematch_button.set_sensitive(False)
+        self.window.play.rematch(self._details)
+
     def _update(self, state):
         self._state = state
         self._received = time.monotonic()
-        position = (chess.Board() if self._initial_fen == "startpos"
-                    else chess.Board(self._initial_fen))
+        position = variants.new_board(self._variant(), self._initial_fen)
         for uci in state.get("moves", "").split():
             position.push(position.parse_uci(uci))
         if len(position.move_stack) != self._plies():
@@ -266,7 +317,8 @@ class LiveGame(GameView):
         for widget, visible in ((self._draw_button, not self.over and not early),
                                 (self._resign_button, not self.over and not early),
                                 (self._abort_button, not self.over and early),
-                                (self._review_button, self.over)):
+                                (self._review_button,
+                                 self.over and variants.plays_like_chess(self._variant()))):
             widget.set_visible(visible)
         if not self.over:
             self._seen_running = True
@@ -284,9 +336,12 @@ class LiveGame(GameView):
         if state.get("status") in ("aborted", "noStart") or not self._seen_running:
             self.status.set_label(reason)
             return
-        review = button(_("Analyze this game"), self._review, "pill", "suggested-action")
-        again = button(_("New game"), lambda: self.window.show_tab("play"), "pill")
-        self.celebrate(won, not winner, reason, [review, again])
+        self._rematch_button.set_visible(True)
+        actions = [button(_("Rematch"), self._rematch, "pill", "suggested-action")]
+        if variants.plays_like_chess(self._variant()):
+            actions.append(button(_("Analyze this game"), self._review, "pill"))
+        actions.append(button(_("New game"), lambda: self.window.show_tab("play"), "pill"))
+        self.celebrate(won, not winner, reason, actions)
 
     def _tick(self):
         if not self._state:

@@ -7,13 +7,14 @@ import gi
 gi.require_version("Rsvg", "2.0")
 from gi.repository import Adw, Gdk, Gtk, Rsvg
 
+from ..core.sound import sound_for
 from ..i18n import _
-from . import ds, style
+from . import ds, sounds, style
 
 LIGHT_SQUARE, DARK_SQUARE = "#F3E6D8", "#B08463"
 FRAME = "#4B2F1E"
 ANIMATION_MS = 220
-PROMOTIONS = (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT)
+PROMOTIONS = (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT, chess.KING)
 
 _pieces = {}
 
@@ -55,6 +56,7 @@ class Board(Gtk.DrawingArea):
         self.movable = None  # the colour the person may move, if any
         self.last_move = None
         self.arrow = None
+        self.drop = None  # piece type waiting to be placed (Crazyhouse)
         self.badge = None  # (square, text, colour) marking the last move
         self._moving = []  # pieces sliding into place: (piece, from, to)
         self._progress = 1.0
@@ -86,7 +88,8 @@ class Board(Gtk.DrawingArea):
                       badge=None, animate=True):
         changed = board.fen() != self.board.fen()
         if changed:
-            self._selected = self._drag = None
+            sounds.play(sound_for(self.board, board, last_move))
+            self._selected = self._drag = self.drop = None
             self._animation.pause()
             self._moving = self._slides(self.board, board) if animate else []
         self.badge = badge
@@ -201,6 +204,14 @@ class Board(Gtk.DrawingArea):
                 else:
                     context.arc(x + side / 2, y + side / 2, side * 0.15, 0, 6.2832)
                     context.fill()
+        if self.drop:
+            for square in {m.to_square for m in self.board.legal_moves
+                           if m.drop == self.drop}:
+                x, y = self._origin(square)
+                context.new_path()
+                context.set_source_rgba(0.14, 0.09, 0.06, 0.3)
+                context.arc(x + side / 2, y + side / 2, side * 0.15, 0, 6.2832)
+                context.fill()
         if self.arrow:
             context.new_path()
             self._draw_arrow(context, self.arrow, side)
@@ -277,6 +288,13 @@ class Board(Gtk.DrawingArea):
 
     def _choose(self, square):
         """Select a piece, or move the selected piece to this square."""
+        if self.drop and square is not None:
+            move = chess.Move(square, square, drop=self.drop)
+            self.drop = None
+            if self.movable == self.board.turn and move in self.board.legal_moves:
+                self._play(move)
+                self.queue_draw()
+                return
         if self._selected is not None and square is not None:
             if self._try(self._selected, square):
                 return
@@ -290,22 +308,29 @@ class Board(Gtk.DrawingArea):
             return False
         self._selected = None
         if moves[0].promotion:
-            self._ask_promotion(origin, target)
+            self._ask_promotion(origin, target, [m.promotion for m in moves])
         else:
             self._play(moves[0])
         return True
+
+    def hold(self, piece_type):
+        """Pick up a captured piece; the next square chosen places it."""
+        self.drop = None if self.drop == piece_type else piece_type
+        self._selected = None
+        self.queue_draw()
 
     def _play(self, move):
         self.queue_draw()
         if self.on_move:
             self.on_move(move)
 
-    def _ask_promotion(self, origin, target):
+    def _ask_promotion(self, origin, target, kinds):
         popover = Gtk.Popover()
         box = Gtk.Box(spacing=8)
         names = {chess.QUEEN: _("Queen"), chess.ROOK: _("Rook"),
-                 chess.BISHOP: _("Bishop"), chess.KNIGHT: _("Knight")}
-        for kind in PROMOTIONS:
+                 chess.BISHOP: _("Bishop"), chess.KNIGHT: _("Knight"),
+                 chess.KING: _("King")}
+        for kind in (k for k in PROMOTIONS if k in kinds):
             button = Gtk.Button(label=names[kind])
 
             def chosen(_button, kind=kind):

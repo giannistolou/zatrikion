@@ -28,7 +28,7 @@ check: mo
 	appstreamcli validate --no-net data/$(APP_ID).metainfo.xml
 
 install: mo
-	for f in $$(find zatrikion -name '*.py' -o -name '*.mo') $$(find data/fonts data/lucide data/icons -type f); do \
+	for f in $$(find zatrikion -name '*.py' -o -name '*.mo') $$(find data/fonts data/lucide data/icons -type f) $$(find data/sounds -name '*.wav'); do \
 		install -Dm644 $$f $(DESTDIR)$(APPDIR)/$$f || exit 1; done
 	install -d $(DESTDIR)$(PREFIX)/bin
 	printf '#!/bin/sh\nPYTHONPATH="%s$${PYTHONPATH:+:$$PYTHONPATH}" exec python3 -m zatrikion "$$@"\n' '$(APPDIR)' > $(DESTDIR)$(PREFIX)/bin/zatrikion

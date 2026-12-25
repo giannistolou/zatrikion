@@ -5,13 +5,14 @@ import threading
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 from .. import APP_ID, APP_NAME
-from ..core import coach, importer, oauth
+from ..core import coach, importer, oauth, pgn
 from ..core.analysis import BatchAnalyzer, find_engine
 from ..core.lichess import Lichess
 from ..i18n import _
-from . import ds, secret, style
+from . import ds, secret, sounds, style
 from .game import LiveGame, LocalGame
 from .library import LibraryPage
+from .local2 import ClockPage, TwoPlayerGame
 from .mistakes import PracticePage
 from .play import PlayPage
 from .puzzles import PuzzlesPage
@@ -26,6 +27,7 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=app, title=APP_NAME, default_width=1000,
                          default_height=720, width_request=360, height_request=480)
         self.settings = settings
+        sounds.enabled = settings["sounds"]
         self.store = store
         self.lichess = Lichess()
         self.account_id = None
@@ -109,10 +111,14 @@ class Window(Adw.ApplicationWindow):
             self.add_action(action)
         self._set_signed_in(False)
         self.connect("close-request", self._closing)
+        # A game played elsewhere shows up when you come back to the window.
+        self.connect("notify::is-active",
+                     lambda *_a: self.is_active() and self.library.check_new())
         self._network_handler = self._network.connect("network-changed",
                                                       self._network_changed)
         self._network_changed()
         GLib.timeout_add_seconds(2, lambda: self.auto_analyze() and False)
+        GLib.timeout_add_seconds(3, lambda: self.library.check_new() and False)
         run_async(secret.load, lambda token: token and self._connect(token))
         if not (settings["welcomed"] or settings["lichess_user"]
                 or settings["chesscom_user"]):
@@ -129,6 +135,30 @@ class Window(Adw.ApplicationWindow):
             key = ("local", GLib.get_monotonic_time())
             self._push(key, lambda: LocalGame(self, level, color, path))
 
+    def open_two_players(self, variant, control, flip):
+        key = ("two", GLib.get_monotonic_time())
+        self._push(key, lambda: TwoPlayerGame(self, variant, control, flip))
+
+    def open_clock(self):
+        self._push(("clock",), lambda: ClockPage(self))
+
+    def review_pgn(self, text):
+        """Keep a PGN with the other games and review it. True when it opened."""
+        if not self.engine_allowed() or not self.engine_path():
+            return False
+        try:
+            record = pgn.record(text)
+        except ValueError as error:
+            self.toast(str(error))
+            return False
+        self.store.add([record])
+        self.library.reload()
+        self.open_review(record["id"])
+        review = self._pages[("review", record["id"])]
+        if not review.game["analysis"]:
+            review.analyze()
+        return True
+
     def toast(self, message):
         self._toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(message)))
 
@@ -140,6 +170,7 @@ class Window(Adw.ApplicationWindow):
         self.play.cancel_pending()
         if self.analyzer:
             self.analyzer.stop()
+        self.library.close()
         for page in list(self._pages.values()):
             page.close()
         return False
@@ -252,6 +283,8 @@ class Window(Adw.ApplicationWindow):
             name=challenger.get("name", "?")))
 
     def game_finished(self, game_id):
+        if game_id in self.live_games:  # give Lichess a moment to file it
+            GLib.timeout_add_seconds(5, lambda: self.library.check_new(True) and False)
         self.live_games.discard(game_id)
         self.play.remove_game(game_id)
         if not self.live_games and self.analyzer:
@@ -416,6 +449,24 @@ class Window(Adw.ApplicationWindow):
 
         theme.connect("notify::selected", picked)
         looks.add(theme)
+        chat = Adw.SwitchRow(title=_("Show chat in Lichess games"),
+                             active=self.settings["show_chat"])
+
+        def chat_switched(row, _param):
+            self.settings["show_chat"] = row.get_active()
+            for shown in self._pages.values():
+                if hasattr(shown, "chat"):
+                    shown.chat.apply()
+
+        chat.connect("notify::active", chat_switched)
+        looks.add(chat)
+        sound = Adw.SwitchRow(title=_("Move sounds"), active=self.settings["sounds"])
+
+        def sound_switched(row, _param):
+            self.settings["sounds"] = sounds.enabled = row.get_active()
+
+        sound.connect("notify::active", sound_switched)
+        looks.add(sound)
         page.add(looks)
 
         engine = Adw.PreferencesGroup(
@@ -475,7 +526,9 @@ class Window(Adw.ApplicationWindow):
                 (_("Game Review"), ((_("Previous move"), "Left"),
                                     (_("Next move"), "Right"),
                                     (_("First move"), "Home"),
-                                    (_("Last move"), "End")))):
+                                    (_("Last move"), "End"))),
+                (_("Chess clock"), ((_("I have moved"), "space"),
+                                    (_("Pause"), "Escape")))):
             section = Adw.ShortcutsSection(title=title)
             for name, accelerator in items:
                 section.add(Adw.ShortcutsItem(title=name, accelerator=accelerator))

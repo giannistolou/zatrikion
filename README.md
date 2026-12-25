@@ -15,12 +15,17 @@ Lichess and Chess.com are great in a browser. Zatrikion is for people who would 
 ## What it does
 
 - Play on Lichess: rapid and slower games against people, the Lichess computer, or a friend
-- Solve Lichess puzzles
-- Import finished standard games from Lichess and Chess.com
+- Play Lichess variants against a friend or the Lichess computer, chat with your opponent and ask for a rematch. Chat can be hidden or muted
+- See which friends are online and challenge them
+- Solve Lichess puzzles, by theme if you like
+- Two players on one computer, or a chess clock for a real board
+- Open or paste a PGN to review it, and export games as PGN
+- Import finished standard games from Lichess and Chess.com, and pick up new ones every 15 minutes and when you come back to the app
 - Review them with Stockfish: best moves, mistakes, blunders and why
 - Try your own move during a review and watch the evaluation change
 - See stats across your games and practise positions from your own mistakes
 - Play Stockfish offline
+- Sounds for moves, captures and check, which you can switch off
 - Light and dark theme, and a narrow layout
 - English and Greek, following your system language
 
@@ -32,7 +37,7 @@ Lichess and Chess.com are great in a browser. Zatrikion is for people who would 
 | --- | --- | --- |
 | Add your username to import games | yes | yes |
 | Sign in | yes, in your browser (OAuth with PKCE) | no |
-| Play games | rapid and slower | no |
+| Play games | rapid and slower; blitz against a friend or the computer | no |
 | Puzzles | yes | no |
 
 Chess.com only offers a public, read-only API, so Zatrikion can read your finished games there but cannot sign you in or play.
@@ -41,7 +46,7 @@ Chess.com only offers a public, read-only API, so Zatrikion can read your finish
 
 ## Install
 
-Packages are attached to each [release](https://github.com/giannistolou/zatrikion/releases) once one is published. Zatrikion is not on Flathub.
+Packages are attached to each [release](https://github.com/giannistolou/zatrikion/releases). Zatrikion is not on Flathub.
 
 **AppImage** (x86_64, includes Stockfish)
 
@@ -77,7 +82,7 @@ cd zatrikion
 
 - Games, analysis and settings stay on your computer.
 - The Lichess sign-in token is kept in the system keyring.
-- The app talks to `lichess.org` and `api.chess.com`. It has no telemetry.
+- The app talks to `lichess.org` and `api.chess.com`. It has no telemetry. Chat messages you type are sent to Lichess.
 - The optional coach is off by default. If you turn it on, it sends facts about your mistakes to Anthropic or OpenAI through your own Claude Code or Codex. It asks first.
 
 ## Development
@@ -95,9 +100,10 @@ make check PYTHON=.venv/bin/python    # tests, desktop file and metainfo
 | `zatrikion/ui` | GTK 4 and libadwaita screens |
 | `data` | Icons, fonts, desktop file, metainfo |
 | `packaging` | deb, AppImage and RPM build files |
-| `.github/workflows` | Tests on every push; packages and a release on `v*` tags |
+| `website` | The landing page, built with Astro. `npm ci && npm run dev` |
+| `.github/workflows` | Tests and packages on every push to `main`; a release when the version is new |
 
-To release, set the version in `zatrikion/__init__.py`, `packaging/zatrikion.spec` and the metainfo file, then push a tag such as `v0.1.0`.
+To release, set the version in `zatrikion/__init__.py`, `packaging/zatrikion.spec` and the metainfo file, then push to `main`. GitHub builds the packages and publishes the release.
 
 ## Translations
 

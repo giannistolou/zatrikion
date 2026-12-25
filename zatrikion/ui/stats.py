@@ -99,6 +99,24 @@ class StatsPage(Gtk.Stack):
         self._overview.append(group)
         return group
 
+    def _move_shares(self, title, counts):
+        """One bar for each move: how often you choose it."""
+        total = sum(n for _move, n in counts)
+        grid = Gtk.Grid(column_spacing=ds.S3, row_spacing=ds.S2)
+        for row, (move, n) in enumerate(counts):
+            share = round(100 * n / total)
+            bar = Gtk.ProgressBar(fraction=n / total, hexpand=True,
+                                  valign=Gtk.Align.CENTER)
+            bar.update_property([Gtk.AccessibleProperty.LABEL], [f"{move} {share}%"])
+            name = label(move, "heading", wrap=False)
+            name.set_width_chars(5)
+            percent = label(f"{share}%", wrap=False, xalign=1)
+            percent.set_width_chars(4)
+            grid.attach(name, 0, row, 1, 1)
+            grid.attach(bar, 1, row, 1, 1)
+            grid.attach(percent, 2, row, 1, 1)
+        return ds.box(label(title, "dim"), grid, gap=ds.S2, css_classes=["tile"])
+
     def _card(self, group, *children):
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["card"])
         for child in children:
@@ -147,26 +165,32 @@ class StatsPage(Gtk.Stack):
         self._overview.append(card)
 
     def _show_openings(self, data):
-        rows = []
+        moves = []
         if data["first_moves"]:
-            total = sum(n for _m, n in data["first_moves"])
-            rows.append((_("Your first move as White"), ", ".join(
-                f"{move} {round(100 * n / total)}%" for move, n in data["first_moves"])))
-        for first, replies in data["replies"].items():
-            total = sum(n for _m, n in replies)
-            rows.append((_("Your answer to 1.{move}").format(move=first), ", ".join(
-                f"{move} {round(100 * n / total)}%" for move, n in replies)))
-        for title, opening in ((_("Your best opening"), data["best_opening"]),
-                               (_("Your hardest opening"), data["worst_opening"])):
-            if opening:
-                # xgettext:no-python-format
-                rows.append((title, _("{name}: {score}% score in {games} games").format(
-                    name=opening["name"], score=opening["score"], games=opening["games"])))
-        if rows:
+            moves.append((_("Your first move as White"), data["first_moves"]))
+        moves += [(_("Your answer to 1.{move}").format(move=first), replies)
+                  for first, replies in data["replies"].items()]
+        picks = [(title, data[key], tone) for title, key, tone in (
+            (_("Your best opening"), "best_opening", "success"),
+            (_("Your hardest opening"), "worst_opening", "error")) if data[key]]
+        if moves or picks:
             group = self._group(_("How you open"))
-            for title, value in rows:
-                group.add(Adw.ActionRow(title=title, subtitle=value, use_markup=False,
-                                        css_classes=["property"]))
+            rows = ds.box(gap=ds.S3)
+            if picks:
+                tiles = ds.box(horizontal=True, gap=ds.S3, homogeneous=True)
+                for title, opening, tone in picks:
+                    # xgettext:no-python-format
+                    score = _("{score}% score in {games} games").format(
+                        score=opening["score"], games=opening["games"])
+                    tiles.append(ds.box(
+                        label(title, "dim", "caption"),
+                        label(opening["name"], "title-4"),
+                        label(score, "heading", tone),
+                        gap=ds.S1, css_classes=["tile"]))
+                rows.append(tiles)
+            for title, counts in moves:
+                rows.append(self._move_shares(title, counts))
+            group.add(rows)
         for title, openings in ((_("Openings as White"), data["as_white"]),
                                 (_("Openings as Black"), data["as_black"])):
             self._bars(title, [

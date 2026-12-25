@@ -21,6 +21,8 @@ Requires:       python3-cairo
 Requires:       gtk4
 Requires:       libadwaita >= 1.8
 Requires:       librsvg2
+# Move sounds
+Requires:       gstreamer1-plugins-good
 Requires:       libsecret
 Requires:       stockfish
 Provides:       bundled(python3dist(chess)) = 2.0.0

@@ -1,12 +1,37 @@
 name: Packages
+# Every push to main builds the packages. When the version in
+# zatrikion/__init__.py has no release yet, it also publishes one.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.read.outputs.tag }}
+      new: ${{ steps.read.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' zatrikion/__init__.py)
+          grep -Eq "^Version: +${version//./\\.}$" packaging/zatrikion.spec ||
+            { echo "::error::packaging/zatrikion.spec is not at version $version"; exit 1; }
+          grep -Fq "<release version=\"$version\"" data/gr.brownbear.Zatrikion.metainfo.xml ||
+            { echo "::error::the metainfo file has no release $version"; exit 1; }
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
   deb:
     runs-on: ubuntu-latest
     steps:
@@ -53,8 +78,8 @@ jobs:
           path: build/RPMS/noarch/*.rpm
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [deb, appimage, rpm]
+    if: github.ref == 'refs/heads/main' && needs.version.outputs.new == 'true'
+    needs: [version, deb, appimage, rpm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -64,6 +89,7 @@ jobs:
           path: out
       - run: |
           mapfile -t files < <(find out -type f \( -name '*.rpm' -o -name '*.deb' -o -name '*.AppImage' \))
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes "${files[@]}"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes "${files[@]}"
         env:
+          TAG: ${{ needs.version.outputs.tag }}
           GH_TOKEN: ${{ github.token }}

@@ -10,7 +10,7 @@ from ..i18n import _, ngettext
 from . import ds
 from .names import site_name, speed_name
 from .util import on_main, run_async
-from .widgets import button
+from .widgets import label, button
 
 
 class GameItem(GObject.Object):
@@ -19,13 +19,20 @@ class GameItem(GObject.Object):
         self.row = dict(row)
 
 
+CHECK_EVERY = 2 * 60 * 1_000_000  # microseconds between checks on coming back
+AUTO_EVERY = 15 * 60  # seconds between checks while the app stays open
+
+
 class LibraryPage(Gtk.Box):
     def __init__(self, window):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = window
         self._bound = {}  # game id -> the row widget showing it
         self._importing = None
+        self._quiet = False  # an import nobody asked for: no progress, no errors
+        self._last_check = None
         self._last_reload = 0
+        self.connect("map", lambda _w: self.check_new())
 
         self._search = Gtk.SearchEntry(placeholder_text=_("Search players or openings"),
                                        hexpand=True)
@@ -42,7 +49,8 @@ class LibraryPage(Gtk.Box):
         self._accounts = Gtk.ListBox(css_classes=["boxed-list"],
                                      selection_mode=Gtk.SelectionMode.NONE)
         self._progress = Gtk.ProgressBar(show_text=True, visible=False)
-        head = ds.box(bar, self._accounts, self._progress, gap=ds.S3)
+        self._checked = label("", "dim", "caption", xalign=0.5, visible=False)
+        head = ds.box(bar, self._accounts, self._checked, self._progress, gap=ds.S3)
         ds.pad(head, ds.S5)
         head.set_margin_bottom(ds.S3)
         self.append(Adw.Clamp(maximum_size=ds.COLUMN, child=head))
@@ -74,6 +82,11 @@ class LibraryPage(Gtk.Box):
         self.append(self._stack)
         self.refresh_accounts()
         self.reload()
+        self._timer = GLib.timeout_add_seconds(
+            AUTO_EVERY, lambda: self.check_new(True) or True)
+
+    def close(self):
+        GLib.source_remove(self._timer)
 
     def refresh_accounts(self):
         """Show whose games are here, and how many."""
@@ -198,9 +211,28 @@ class LibraryPage(Gtk.Box):
 
     # Import
 
-    def import_games(self):
+    def check_new(self, force=False):
+        """Fetch games finished since last time, without being asked."""
+        settings = self.window.settings
+        accounts = settings["lichess_user"].strip() or settings["chesscom_user"].strip()
+        now = GLib.get_monotonic_time()
+        recent = (self._last_check is not None
+                  and now - self._last_check < CHECK_EVERY)
+        if accounts and self.window.online and not self._importing and (force or not recent):
+            self.import_games(quiet=True)
+
+    def _show_importing(self):
+        self._quiet = False
+        self._import.set_label(_("Stop import"))
+        self._progress.set_visible(True)
+        self._progress.set_text(_("Importing"))
+
+    def import_games(self, quiet=False):
         if self._importing:
-            self._importing.set()
+            if self._quiet:  # asked for while already checking: show it
+                self._show_importing()
+            else:
+                self._importing.set()
             return
         settings = self.window.settings
         lichess_user = settings["lichess_user"].strip()
@@ -209,13 +241,16 @@ class LibraryPage(Gtk.Box):
             self.window.show_accounts()
             return
         stop = self._importing = threading.Event()
-        self._import.set_label(_("Stop import"))
-        self._progress.set_visible(True)
-        self._progress.set_text(_("Importing"))
+        self._last_check = GLib.get_monotonic_time()
+        self._quiet = quiet
+        if not quiet:
+            self._show_importing()
         store, client = self.window.store, self.window.lichess
 
         def progress(source):
             def report(count):
+                if self._quiet:
+                    return
                 on_main(self._progress.pulse)
                 on_main(self._progress.set_text, _("Importing from {source}: {count} new")
                         .format(source=source, count=count))
@@ -223,7 +258,7 @@ class LibraryPage(Gtk.Box):
             return report
 
         def work():
-            added, errors = 0, []
+            before, errors = store.counts()[1], []
             for name, run in (
                     ("Lichess", lichess_user and (lambda report: importer.import_lichess(
                         store, client, lichess_user, report, stop))),
@@ -231,21 +266,28 @@ class LibraryPage(Gtk.Box):
                         store, chesscom_user, report, stop)))):
                 if not run or stop.is_set():
                     continue
-                before = len(store.pending())
                 try:
                     run(progress(name))
                 except Exception as error:
                     errors.append(f"{name}: {error}")
-                added += len(store.pending()) - before
-            return added, errors
+            return store.counts()[1] - before, errors
 
         def done(result):
             added, errors = result
+            if not errors:
+                self._checked.set_label(_(
+                    "Last checked {time}. New games are checked every 15 minutes."
+                ).format(time=datetime.datetime.now().strftime("%H:%M")))
+                self._checked.set_visible(True)
+            quiet, self._quiet = self._quiet, False
             self._importing = None
             self._import.set_label(_("Import games"))
-            self.reload()
-            self.window.auto_analyze()
-            self.window.toast(errors[0] if errors else ngettext(
+            if added or not quiet:  # rebuilding the list scrolls it to the top
+                self.reload()
+                self.window.auto_analyze()
+            if quiet and not added:
+                return
+            self.window.toast(errors[0] if errors and not quiet else ngettext(
                 "{n} new game.", "{n} new games.", added).format(n=added))
 
         run_async(work, done)
