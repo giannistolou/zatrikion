@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+/zatrikion/locale/
+/build/
+/dist/
+/repo/
+.flatpak-builder/
+*.flatpak
+*.deb
+*.AppImage
+*.rpm
+*.tar.gz
+
+# Anything that must stay on this computer
+/private/

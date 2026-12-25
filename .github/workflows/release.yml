@@ -1,0 +1,69 @@
+name: Packages
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y make gettext dpkg-dev
+      - run: sh packaging/deb/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+
+  appimage:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    steps:
+      - run: apt-get update && apt-get install -y curl ca-certificates git make g++ gettext file
+      - uses: actions/checkout@v4
+      - run: sh packaging/appimage/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: dist/*.AppImage
+
+  rpm:
+    strategy:
+      matrix:
+        fedora: [43, 44]
+    runs-on: ubuntu-latest
+    container: fedora:${{ matrix.fedora }}
+    steps:
+      - run: dnf -y install git make rpm-build rpmdevtools 'dnf-command(builddep)'
+      - uses: actions/checkout@v4
+      - run: dnf -y builddep packaging/zatrikion.spec
+      - run: |
+          make dist
+          mkdir -p "$PWD/build/SOURCES"
+          cp dist/*.tar.gz build/SOURCES/
+          spectool -g -C build/SOURCES packaging/zatrikion.spec
+          echo "9380ec671a1a3234cbbded1605381f5e7ff3a975fdf276b28bff1faa73c65033  build/SOURCES/chess-2.0.0-py3-none-any.whl" | sha256sum -c
+          rpmbuild -ba --define "_topdir $PWD/build" packaging/zatrikion.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-fedora-${{ matrix.fedora }}
+          path: build/RPMS/noarch/*.rpm
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [deb, appimage, rpm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - run: |
+          mapfile -t files < <(find out -type f \( -name '*.rpm' -o -name '*.deb' -o -name '*.AppImage' \))
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes "${files[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}

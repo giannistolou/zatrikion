@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Zatrikion
+Name[el]=Ζατρίκιον
+Comment=Play on Lichess and review your games with Stockfish
+Comment[el]=Παίξε στο Lichess και ανάλυσε τις παρτίδες σου με το Stockfish
+Exec=zatrikion
+Icon=gr.brownbear.Zatrikion
+Categories=Game;BoardGame;
+Keywords=chess;lichess;stockfish;puzzles;σκάκι;
+Terminal=false
+StartupNotify=true

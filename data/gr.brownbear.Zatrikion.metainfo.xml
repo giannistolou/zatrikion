@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>gr.brownbear.Zatrikion</id>
+  <name>Zatrikion</name>
+  <name xml:lang="el">Ζατρίκιον</name>
+  <summary>Play chess, then see where it went wrong</summary>
+  <summary xml:lang="el">Παίξε σκάκι και δες πού χάθηκε η παρτίδα</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="gr.brownbear">
+    <name>Giannis Apostolou</name>
+  </developer>
+  <description>
+    <p>Play on Lichess, solve puzzles and review your games with Stockfish on your own computer.</p>
+    <p xml:lang="el">Παίξε στο Lichess, λύσε γρίφους και ανάλυσε τις παρτίδες σου με το Stockfish στον υπολογιστή σου.</p>
+    <ul>
+      <li>Play rapid and slower games on Lichess</li>
+      <li>Import your finished games from Lichess and Chess.com</li>
+      <li>Find your mistakes and practise them</li>
+      <li>Play Stockfish offline</li>
+    </ul>
+    <p>Zatrikion is not affiliated with Lichess or Chess.com.</p>
+  </description>
+  <launchable type="desktop-id">gr.brownbear.Zatrikion.desktop</launchable>
+  <url type="homepage">https://github.com/giannistolou/zatrikion</url>
+  <url type="bugtracker">https://github.com/giannistolou/zatrikion/issues</url>
+  <url type="vcs-browser">https://github.com/giannistolou/zatrikion</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/giannistolou/zatrikion/main/docs/screenshots/review.png</image>
+      <caption>Reviewing a game</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-info">moderate</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="0.1.0" date="2026-12-24">
+      <description><p>First release.</p></description>
+    </release>
+  </releases>
+</component>

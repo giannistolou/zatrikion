@@ -1,0 +1,44 @@
+#!/bin/sh
+# Entry point inside the AppImage: point GTK and Python at the bundled files.
+here=$(dirname "$(readlink -f "$0")")
+usr=$here/usr
+
+export PATH="$usr/bin:$PATH"
+export STOCKFISH="$usr/bin/stockfish"
+export PYTHONHOME="$usr"
+export PYTHONPATH="$usr/share/zatrikion"
+export PYTHONDONTWRITEBYTECODE=1
+export GI_TYPELIB_PATH="$usr/lib/girepository-1.0"
+export GSETTINGS_SCHEMA_DIR="$usr/share/glib-2.0/schemas"
+export GIO_MODULE_DIR="$usr/lib/gio/modules"
+export XDG_DATA_DIRS="$usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+# Fonts and certificates come from the computer when it has them
+if [ -f /etc/fonts/fonts.conf ]; then
+    export FONTCONFIG_FILE=/etc/fonts/fonts.conf
+else
+    export FONTCONFIG_FILE="$usr/etc/fonts/fonts.conf"
+fi
+for cert in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt \
+            /etc/ssl/ca-bundle.pem "$usr/ssl/cacert.pem"; do
+    [ -f "$cert" ] && export SSL_CERT_FILE="$cert" && break
+done
+
+# Keyboard and compose-key data, from the computer when it has them
+if [ -d /usr/share/X11/xkb ]; then
+    export XKB_CONFIG_ROOT=/usr/share/X11/xkb
+else
+    export XKB_CONFIG_ROOT="$usr/share/xkeyboard-config-2"
+fi
+if [ -d /usr/share/X11/locale ]; then
+    export XLOCALEDIR=/usr/share/X11/locale
+else
+    export XLOCALEDIR="$usr/share/X11/locale"
+fi
+
+# The image loader list holds full paths, which change on every mount
+loaders=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/zatrikion-loaders.XXXXXX")
+sed "s|@APPDIR@|$here|g" "$usr/lib/loaders.cache.in" > "$loaders"
+export GDK_PIXBUF_MODULE_FILE="$loaders"
+
+exec "$usr/bin/python3" -m zatrikion "$@"
