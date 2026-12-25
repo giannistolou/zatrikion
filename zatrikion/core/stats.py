@@ -1,23 +1,15 @@
 """Results, ratings and accuracy over any selection of games."""
 
 import datetime
-import io
-import re
 import statistics
 from collections import Counter, defaultdict
 
-import chess.pgn
-
-from .analysis import move_accuracy
-from .insights import PHASES, _opening_family, phase, user_color
+from .insights import PHASES, _opening_family, digest, first_moves, user_color
 
 PERIODS = (0, 30, 90, 365)  # days; 0 means everything
 DAY_MS = 86400 * 1000
-_TERMINATION = re.compile(r'\[Termination "([^"]*)"\]')
 PARTS = ("night", "morning", "afternoon", "evening")
 RECENT = 30  # games compared with the 30 before them
-_NOT_MOVES = re.compile(r"\{[^}]*\}|\[[^\]]*\]")
-_MOVE = re.compile(r"(?<![\w.])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)")
 
 
 def select(games, days=0, speed="", source="", now_ms=0):
@@ -36,11 +28,6 @@ def outcome(game, color):
 def _score(record):
     total = sum(record.values())
     return round(100 * (record["win"] + record["draw"] / 2) / total) if total else None
-
-
-def first_moves(pgn):
-    """The first move of each side, read without replaying the game."""
-    return _MOVE.findall(_NOT_MOVES.sub(" ", pgn))[:2]
 
 
 def _mean(values):
@@ -82,7 +69,7 @@ def compute(games):
     openings, opening_accuracy = defaultdict(empty), defaultdict(list)
     ratings = defaultdict(list)
     months = defaultdict(list)
-    phases = {p: [] for p in PHASES}
+    phases = {p: [0, 0] for p in PHASES}
     errors = Counter()
     lost_on_time = won_on_time = analysed = 0
     by_colour = {True: defaultdict(empty), False: defaultdict(empty)}
@@ -112,37 +99,30 @@ def compute(games):
         if family:
             openings[family][result] += 1
             by_colour[color][family][result] += 1
-        moves = first_moves(game["pgn"])
+        saved = game.get("digest") or digest(game)
+        moves = saved["first_moves"]
         if color and moves:
             opening_moves[True][moves[0]] += 1
         elif not color and len(moves) > 1:
             opening_moves[False][moves[0]][moves[1]] += 1
-        termination = _TERMINATION.search(game["pgn"])
-        if termination and re.search(r"time forfeit|on time", termination[1], re.I):
+        if saved["on_time"]:
             lost_on_time += result == "loss"
             won_on_time += result == "win"
 
-        analysis = game.get("analysis")
-        if not analysis:
+        if not saved["accuracy"]:
             continue
         analysed += 1
-        blunders.append(analysis["counts"][side]["blunder"])
-        accuracy = analysis["accuracy"][side]
+        blunders.append(saved["counts"][side]["blunder"])
+        accuracy = saved["accuracy"][side]
         if accuracy is not None:
             accuracies.append(accuracy)
             months[(when.year, when.month)].append(accuracy)
             if family:
                 opening_accuracy[family].append(accuracy)
-        errors.update(analysis["counts"][side])
-        parsed = chess.pgn.read_game(io.StringIO(game["pgn"]))
-        if parsed is None:
-            continue
-        board = parsed.board()
-        for ply, (move, info) in enumerate(zip(parsed.mainline_moves(),
-                                                analysis["moves"])):
-            if board.turn == color:
-                phases[phase(board, ply)].append(move_accuracy(info["drop"]))
-            board.push(move)
+        errors.update(saved["counts"][side])
+        for name, (count, total_accuracy) in saved["phases"].items():
+            phases[name][0] += count
+            phases[name][1] += total_accuracy
 
     most_played = sorted(openings.items(), key=lambda i: -sum(i[1].values()))[:6]
     series = sorted(ratings.items(), key=lambda i: -len(i[1]))
@@ -173,8 +153,8 @@ def compute(games):
                      for name, record in most_played],
         "months": [(f"{year}-{month:02d}", round(statistics.fmean(values), 1), len(values))
                    for (year, month), values in sorted(months.items())],
-        "phase_accuracy": {p: round(statistics.fmean(v), 1) if v else None
-                           for p, v in phases.items()},
+        "phase_accuracy": {p: round(v / n, 1) if n else None
+                           for p, (n, v) in phases.items()},
         "errors_per_game": {k: round(errors[k] / analysed, 1) if analysed else 0
                             for k in ("inaccuracy", "mistake", "blunder")},
     }

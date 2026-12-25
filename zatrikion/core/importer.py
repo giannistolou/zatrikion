@@ -29,6 +29,14 @@ def account_exists(source, username):
     return True
 
 
+def lichess_ratings(username):
+    """The player's current rating at every speed."""
+    name = urllib.parse.quote(username, safe="")
+    perfs = request_json(f"https://lichess.org/api/user/{name}").get("perfs", {})
+    return {speed: perf["rating"] for speed, perf in perfs.items()
+            if "rating" in perf and perf.get("games")}
+
+
 def lichess_record(game, username):
     """Turn one Lichess export object into a database record, or None to skip."""
     if game.get("variant") not in ("standard", "fromPosition") or not game.get("pgn"):

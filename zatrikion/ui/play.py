@@ -1,5 +1,6 @@
 """The Play tab: sign in, find an opponent, resume games."""
 
+import datetime
 import random
 
 import chess
@@ -9,7 +10,7 @@ from .. import APP_ID
 
 from ..core import variants
 from ..i18n import _
-from . import ds
+from . import ds, ratings
 from .friends import Friends
 from .local2 import ask_two_players
 from .pgnopen import ask_pgn
@@ -42,6 +43,12 @@ class PlayPage(Gtk.Stack):
         hero.append(words)
         hero_group.add(hero)
         page.append(hero_group)
+
+        self._ratings = Adw.PreferencesGroup(title=_("Your ratings"), visible=False)
+        self._rating_tiles = None
+        self._rating_data = None
+        page.append(self._ratings)
+        self.connect("map", lambda _widget: self.show_ratings())
 
         waiting = Adw.PreferencesGroup(visible=False)
         self._waiting = Adw.ActionRow(title=_("Looking for an opponent"))
@@ -146,6 +153,21 @@ class PlayPage(Gtk.Stack):
         page.append(local)
         self._signed_in = False
 
+    def show_ratings(self):
+        series = ratings.load_active(self.window)
+        # The week moves on even when no new game arrives.
+        data = (series, datetime.date.today())
+        if data == self._rating_data:
+            return
+        self._rating_data = data
+        if self._rating_tiles:
+            self._ratings.remove(self._rating_tiles)
+            self._rating_tiles = None
+        if series:
+            self._rating_tiles = ratings.tiles(series)
+            self._ratings.add(self._rating_tiles)
+        self._ratings.set_visible(bool(series))
+
     def _play_local(self):
         level = int(self._local_level.get_value())
         self.window.settings["local_level"] = level
@@ -177,6 +199,9 @@ class PlayPage(Gtk.Stack):
         row = Adw.ButtonRow(title=title)
         row.connect("activated", lambda _row: handler())
         return row
+
+    def has_game(self, game_id):
+        return game_id in self._rows
 
     def set_signed_in(self, signed_in):
         self._signed_in = signed_in

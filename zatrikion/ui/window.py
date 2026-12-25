@@ -283,12 +283,20 @@ class Window(Adw.ApplicationWindow):
             name=challenger.get("name", "?")))
 
     def game_finished(self, game_id):
-        if game_id in self.live_games:  # give Lichess a moment to file it
+        # Correspondence games are not in live_games, only in the Play tab's list.
+        if game_id in self.live_games or self.play.has_game(game_id):
+            # Give Lichess a moment to file it.
             GLib.timeout_add_seconds(5, lambda: self.library.check_new(True) and False)
         self.live_games.discard(game_id)
         self.play.remove_game(game_id)
         if not self.live_games and self.analyzer:
             self.analyzer.resume()
+
+    def refresh_charts(self):
+        """Bring the ratings and stats on screen up to date."""
+        self.play.show_ratings()
+        if self.stats.get_mapped():
+            self.stats.reload()
 
     def _pause_engine(self):
         if self.analyzer:

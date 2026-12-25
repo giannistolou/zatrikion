@@ -4,16 +4,21 @@ Everything here comes from Stockfish's review and plain chess rules.
 """
 
 import io
+import re
 import statistics
 from collections import defaultdict
 
 import chess
 import chess.pgn
 
-from .analysis import VALUES
+from .analysis import VALUES, move_accuracy
 
 KINDS = ("allowed_mate", "missed_mate", "hung_piece", "missed_material", "other")
 PHASES = ("opening", "middlegame", "endgame")
+DIGEST = 1  # raise when digest() changes, so saved ones are made again
+_TERMINATION = re.compile(r'\[Termination "([^"]*)"\]')
+_NOT_MOVES = re.compile(r"\{[^}]*\}|\[[^\]]*\]")
+_MOVE = re.compile(r"(?<![\w.])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)")
 
 
 def phase(board, ply):
@@ -79,47 +84,81 @@ def _opening_family(name):
     return " ".join(words)
 
 
+def first_moves(pgn):
+    """The first move of each side, read without replaying the game."""
+    return _MOVE.findall(_NOT_MOVES.sub(" ", pgn))[:2]
+
+
+def digest(game):
+    """Everything the stats need from one game. Replaying is slow, so the store
+    keeps the result and each game is replayed once."""
+    termination = _TERMINATION.search(game["pgn"])
+    analysis = game.get("analysis")
+    result = {
+        "v": DIGEST, "first_moves": first_moves(game["pgn"]),
+        "on_time": bool(termination and re.search(r"time forfeit|on time",
+                                                  termination[1], re.I)),
+        "accuracy": analysis["accuracy"] if analysis else None,
+        "counts": analysis["counts"] if analysis else None,
+        "replayed": False, "phases": {p: [0, 0] for p in PHASES},  # moves, accuracy sum
+        "mistakes": [],
+    }
+    color = user_color(game)
+    if color is None or not analysis:
+        return result
+    parsed = chess.pgn.read_game(io.StringIO(game["pgn"]))
+    if parsed is None:
+        return result
+    result["replayed"] = True
+    board = parsed.board()
+    before = analysis["start"]
+    records = analysis["moves"]
+    for ply, (move, info) in enumerate(zip(parsed.mainline_moves(), records)):
+        if board.turn == color:
+            stage = phase(board, ply)
+            result["phases"][stage][0] += 1
+            result["phases"][stage][1] += move_accuracy(info["drop"])
+            if info["label"] in ("mistake", "miss", "blunder"):
+                reply = records[ply + 1]["best"] if ply + 1 < len(records) else None
+                result["mistakes"].append({
+                    "game_id": game["id"], "ply": ply, "fen": board.fen(),
+                    "color": color, "played": info["san"], "uci": info["uci"],
+                    "best": info["best"], "best_san": info["best_san"],
+                    "reply": reply, "kind": kind_of(board, move, before, info, reply),
+                    "phase": stage, "label": info["label"], "drop": info["drop"],
+                    "opponent": game["black" if color else "white"],
+                    "date": game["played"]})
+        board.push(move)
+        before = info["score"]
+    return result
+
+
 def compute(games):
-    """games: dicts with white, black, username, pgn, analysis, opening, played."""
+    """games: dicts with white, black, username, opening, played, and either a
+    saved digest or the pgn and analysis to make one from."""
     kinds = dict.fromkeys(KINDS, 0)
     moves_in = dict.fromkeys(PHASES, 0)
     errors_in = dict.fromkeys(PHASES, 0)
     accuracies, openings, mistakes = [], defaultdict(list), []
     for game in games:
-        color, analysis = user_color(game), game.get("analysis")
-        if color is None or not analysis:
+        color = user_color(game)
+        if color is None:
             continue
-        parsed = chess.pgn.read_game(io.StringIO(game["pgn"]))
-        if parsed is None:
+        saved = game.get("digest") or digest(game)
+        if not saved["replayed"]:
             continue
-        accuracy = analysis["accuracy"]["white" if color else "black"]
+        accuracy = saved["accuracy"]["white" if color else "black"]
         if accuracy is not None:
             accuracies.append((game["played"], accuracy))
             family = _opening_family(game.get("opening") or "")
             if family:
                 openings[family].append(accuracy)
-        board = parsed.board()
-        before = analysis["start"]
-        records = analysis["moves"]
-        for ply, (move, info) in enumerate(zip(parsed.mainline_moves(), records)):
-            if board.turn == color:
-                stage = phase(board, ply)
-                moves_in[stage] += 1
-                if info["label"] in ("mistake", "miss", "blunder"):
-                    reply = records[ply + 1]["best"] if ply + 1 < len(records) else None
-                    kind = kind_of(board, move, before, info, reply)
-                    kinds[kind] += 1
-                    errors_in[stage] += 1
-                    mistakes.append({
-                        "game_id": game["id"], "ply": ply, "fen": board.fen(),
-                        "color": color, "played": info["san"], "uci": info["uci"],
-                        "best": info["best"], "best_san": info["best_san"],
-                        "reply": reply, "kind": kind, "phase": stage,
-                        "label": info["label"], "drop": info["drop"],
-                        "opponent": game["black" if color else "white"],
-                        "date": game["played"]})
-            board.push(move)
-            before = info["score"]
+        for name, (moves, _sum) in saved["phases"].items():
+            moves_in[name] += moves
+        for mistake in saved["mistakes"]:
+            kinds[mistake["kind"]] += 1
+            errors_in[mistake["phase"]] += 1
+            mistakes.append(mistake)
     accuracies.sort(reverse=True)
     values = [a for _date, a in accuracies]
     recent, older = values[:20], values[20:40]

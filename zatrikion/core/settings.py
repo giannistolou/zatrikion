@@ -9,7 +9,7 @@ DEFAULTS = {"lichess_user": "", "chesscom_user": "", "engine_path": "", "depth":
             "theme": "system", "local_level": 3,
             "auto_analyze": True, "auto_count": 50,
             "show_chat": True, "sounds": True, "puzzle_theme": "mix", "variant": "standard",
-            "two_clock": 3, "two_flip": True, "clock_control": 3}
+            "lichess_ratings": {}, "two_clock": 3, "two_flip": True, "clock_control": 3}
 
 
 class Settings:

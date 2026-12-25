@@ -76,6 +76,14 @@ inline-view-switcher toggle-group > toggle:checked {{ background: {surface};
 inline-view-switcher.bottom-tabs toggle-group > toggle {{ padding: 0; }}
 inline-view-switcher toggle-group > separator {{ background: transparent; }}
 
+toggle-group.pills {{ background: {surface_container}; border-radius: 9999px;
+  padding: 4px; --toggle-group-radius: 9999px; }}
+toggle-group.pills > toggle {{ border-radius: 9999px; min-height: 32px; padding: 0 12px;
+  font-size: 13px; font-weight: 600; }}
+toggle-group.pills > toggle:checked {{ background: {surface};
+  box-shadow: inset 0 0 0 1px {outline_variant}; }}
+toggle-group.pills > separator {{ background: transparent; }}
+
 /* Buttons: pills. Action = primary fill, secondary = outline, small = 40px */
 button.text-button, button.image-text-button {{ border-radius: 9999px;
   min-height: 40px; padding: 0 16px; font-weight: 600; }}

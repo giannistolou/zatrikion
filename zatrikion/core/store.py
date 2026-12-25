@@ -4,8 +4,12 @@ import json
 import sqlite3
 import threading
 
+from .insights import DIGEST, digest
+
 _COLUMNS = ("id", "source", "username", "white", "black", "white_rating",
             "black_rating", "result", "speed", "played", "pgn", "url", "opening")
+# Games whose saved stats are missing or out of date.
+_STALE = f'digest IS NULL OR digest NOT LIKE \'{{"v": {DIGEST},%\''
 
 
 class Store:
@@ -19,6 +23,8 @@ class Store:
                 "analysis TEXT, accuracy_white REAL, accuracy_black REAL, "
                 "PRIMARY KEY (id))")
             self._db.execute("CREATE INDEX IF NOT EXISTS by_date ON games (played)")
+            if "digest" not in [c[1] for c in self._db.execute("PRAGMA table_info(games)")]:
+                self._db.execute("ALTER TABLE games ADD COLUMN digest TEXT")
 
     def add(self, records):
         """Insert new games, keep existing ones. Returns how many were new."""
@@ -59,14 +65,51 @@ class Store:
         game["analysis"] = json.loads(game["analysis"]) if game["analysis"] else None
         return game
 
-    def everything(self):
-        """All games, with the analysis where there is one."""
+    def undigested_count(self):
+        with self._lock:
+            return self._db.execute(
+                f"SELECT COUNT(*) FROM games WHERE {_STALE}").fetchone()[0]
+
+    def digest_batch(self, limit=200):
+        """Save the stats of the newest games still without them. Returns how many."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT id, username, white, black, pgn, played, analysis FROM games "
+                f"WHERE {_STALE} ORDER BY played DESC LIMIT ?", (limit,)).fetchall()
+        # Replaying happens outside the lock, so the app can keep reading.
+        made = []
+        for row in rows:
+            game = dict(row)
+            try:
+                game["analysis"] = json.loads(row["analysis"]) if row["analysis"] else None
+                saved = digest(game)
+            except (ValueError, KeyError, AssertionError):  # unreadable: results only
+                saved = digest(game | {"pgn": "", "analysis": None})
+            made.append((json.dumps(saved), row["id"], row["analysis"]))
+        with self._lock, self._db:
+            # Not if an analysis arrived while this one was being made.
+            self._db.executemany(
+                "UPDATE games SET digest = ? WHERE id = ? AND analysis IS ?", made)
+        return len(rows)
+
+    def summaries(self):
+        """All games that have saved stats, without PGN or analysis."""
         with self._lock:
             rows = self._db.execute(
                 "SELECT id, source, username, white, black, white_rating, black_rating, "
-                "result, speed, played, pgn, opening, analysis FROM games").fetchall()
-        return [{**dict(r), "analysis": json.loads(r["analysis"]) if r["analysis"]
-                 else None} for r in rows]
+                f"result, speed, played, opening, digest FROM games WHERE NOT ({_STALE})").fetchall()
+        return [{**dict(r), "digest": json.loads(r["digest"])} for r in rows]
+
+    def rated(self, accounts):
+        """Oldest first, the games of these (source, username) accounts."""
+        if not accounts:
+            return []
+        where = " OR ".join(["(source = ? AND username = ?)"] * len(accounts))
+        with self._lock:
+            return self._db.execute(
+                "SELECT source, username, white, black, white_rating, black_rating, "
+                f"result, speed, played FROM games WHERE {where} ORDER BY played",
+                [v for source, name in accounts for v in (source, name.lower())]).fetchall()
 
     def analysed(self):
         with self._lock:
@@ -109,9 +152,14 @@ class Store:
                 "FROM games WHERE id = ?", (game_id,)).fetchone()
 
     def save_analysis(self, game_id, analysis):
+        with self._lock:
+            game = dict(self._db.execute(
+                "SELECT id, username, white, black, pgn, played FROM games WHERE id = ?",
+                (game_id,)).fetchone())
+        saved = json.dumps(digest(game | {"analysis": analysis}))
         with self._lock, self._db:
             self._db.execute(
                 "UPDATE games SET analysis = ?, accuracy_white = ?, "
-                "accuracy_black = ? WHERE id = ?",
+                "accuracy_black = ?, digest = ? WHERE id = ?",
                 (json.dumps(analysis), analysis["accuracy"]["white"],
-                 analysis["accuracy"]["black"], game_id))
+                 analysis["accuracy"]["black"], saved, game_id))

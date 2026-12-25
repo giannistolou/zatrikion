@@ -7,16 +7,17 @@ from gi.repository import Adw, Gtk
 
 from ..core import insights, stats
 from ..i18n import _, ngettext
-from . import ds
+from . import ds, ratings
 from .charts import LineChart, ResultBar
 from .mistakes import PHASE_TITLES, MistakesView
 from .names import site_name, speed_name
-from .util import run_async
+from .util import on_main, run_async
 from .widgets import button, label
 
 SPEEDS = ("", "bullet", "blitz", "rapid", "classical", "correspondence", "daily",
           "computer")
 SOURCES = ("", "lichess", "chess.com")
+BATCH = 200  # games prepared at a time
 
 
 class StatsPage(Gtk.Stack):
@@ -40,13 +41,27 @@ class StatsPage(Gtk.Stack):
             _("Correspondence"), _("Daily"), _("Against Stockfish")])
         self._source = self._dropdown(filters, _("Site"),
                                       [_("Both sites"), "Lichess", "Chess.com"])
+        self._preparing = ds.box(gap=ds.S2, css_classes=["tile"], visible=False)
+        self._preparing_text = label("")
+        self._preparing_bar = Gtk.ProgressBar()
+        self._preparing_button = button("", self._toggle_preparing, "pill",
+                                        halign=Gtk.Align.START)
+        for widget in (self._preparing_text, self._preparing_bar, self._preparing_button):
+            self._preparing.append(widget)
+        content.append(self._preparing)
+        self._stopped = False
         content.append(filters)
 
         views = Adw.ViewStack(vhomogeneous=False)
         self._overview = ds.box(gap=ds.S6)
         self.mistakes = MistakesView(window)
+        self.ratings = ratings.RatingsView()
         views.add_titled(self._overview, "overview", _("Overview"))
+        views.add_titled(self.ratings, "ratings", _("Ratings"))
         views.add_titled(self.mistakes, "mistakes", _("Mistakes"))
+        # Ratings have their own choice of speed and period.
+        views.connect("notify::visible-child-name", lambda *_args: filters.set_visible(
+            views.get_visible_child_name() != "ratings"))
         self.views = views
         content.append(Adw.InlineViewSwitcher(stack=views, halign=Gtk.Align.CENTER))
         content.append(views)
@@ -69,28 +84,73 @@ class StatsPage(Gtk.Stack):
         chosen = (stats.PERIODS[self._period.get_selected()],
                   SPEEDS[self._speed.get_selected()],
                   SOURCES[self._source.get_selected()])
+        self.ratings.show_data(ratings.load(self.window))
+        stopped = self._stopped
+
+        def compute():
+            games = store.summaries()
+            picked = stats.select(games, *chosen, now_ms=time.time() * 1000)
+            return (len(games), stats.compute(picked), insights.compute(picked))
 
         def work():
-            games = store.everything()
-            picked = stats.select(games, *chosen, now_ms=time.time() * 1000)
-            return (len(games), stats.compute(picked),
-                    insights.compute([g for g in picked if g["analysis"]]))
+            total = store.undigested_count()
+            done = 0
+            while total and not stopped:
+                if request != self._request:  # a newer request carries on
+                    return None
+                made = store.digest_batch(BATCH)
+                if not made:
+                    break
+                done += made
+                if total > BATCH:
+                    on_main(self._show_preparing, request, done, total)
+                    if done == made:  # the newest games are worth showing at once
+                        on_main(self._show, request, compute())
+            return compute(), store.undigested_count()
 
-        def done(result):
-            if request != self._request:
+        def finished(result):
+            if result is None or request != self._request:
                 return
-            count, overview, mistakes = result
-            if not count:
-                self.set_visible_child_name("empty")
-                return
-            coach = self.window.coach_tool()
-            if (overview, mistakes, coach) != self._shown:
-                self._shown = (overview, mistakes, coach)
-                self._show_overview(overview)
-                self.mistakes.show_data(mistakes)
-            self.set_visible_child_name("stats")
+            data, left = result
+            self._show(request, data, left)
+            self._preparing.set_visible(bool(left) and self._stopped)
+            if left and self._stopped:
+                self._preparing_text.set_label(ngettext(
+                    "Stopped. {n} game is not in these stats yet.",
+                    "Stopped. {n} games are not in these stats yet.", left).format(n=left))
+                self._preparing_bar.set_visible(False)
+                self._preparing_button.set_label(_("Continue"))
 
-        run_async(work, done, lambda error: self.window.toast(str(error)))
+        run_async(work, finished, lambda error: self.window.toast(str(error)))
+
+    def _show_preparing(self, request, done, total):
+        if request != self._request:
+            return
+        self._preparing.set_visible(True)
+        self._preparing_text.set_label(_(
+            "You have a lot of games. Each one is prepared once, newest first: "
+            "{done} of {total}.").format(done=min(done, total), total=total))
+        self._preparing_bar.set_visible(True)
+        self._preparing_bar.set_fraction(min(1, done / total))
+        self._preparing_button.set_label(_("Stop"))
+
+    def _toggle_preparing(self):
+        self._stopped = not self._stopped
+        self.reload()
+
+    def _show(self, request, data, left=1):
+        if request != self._request:
+            return
+        count, overview, mistakes = data
+        if not count:
+            self.set_visible_child_name("stats" if left else "empty")
+            return
+        coach = self.window.coach_tool()
+        if (overview, mistakes, coach) != self._shown:
+            self._shown = (overview, mistakes, coach)
+            self._show_overview(overview)
+            self.mistakes.show_data(mistakes)
+        self.set_visible_child_name("stats")
 
     # Overview
 

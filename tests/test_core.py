@@ -11,7 +11,7 @@ from zatrikion.core.clock import Clock
 from zatrikion.core.sound import sound_for
 from zatrikion.core import analysis, coach, importer, insights, stats
 from zatrikion.core.puzzle import Puzzle
-from zatrikion.core import explain, localplay, material
+from zatrikion.core import explain, localplay, material, ratings
 from zatrikion.core.store import Store
 
 SCHOLARS = "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0"
@@ -84,6 +84,37 @@ class ProgressTest(unittest.TestCase):
     def test_first_moves(self):
         pgn = '[Event "x"]\n\n1. d4 {[%clk 0:09:58]} 1... Nf6 {[%clk 0:09:57]} 2. c4 *'
         self.assertEqual(stats.first_moves(pgn), ["d4", "Nf6"])
+
+
+class SavedStatsTest(unittest.TestCase):
+    def test_batches_give_the_same_stats(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(os.path.join(folder, "g.db"))
+            for i in range(3):
+                record = importer.chesscom_record(chesscom_game(), "Me")
+                store.add([record | {"id": str(i), "played": i}])
+            self.assertEqual(store.undigested_count(), 3)
+            self.assertEqual(store.digest_batch(2), 2)
+            self.assertEqual([g["id"] for g in store.summaries()], ["1", "2"])
+            self.assertEqual((store.digest_batch(2), store.digest_batch(2)), (1, 0))
+            self.assertEqual(stats.compute(store.summaries())["first_moves"], [("e4", 3)])
+
+    def test_rating_change(self):
+        day = ratings.DAY_MS
+        games = [(0, 1500, 1.0, 1600), (95 * day, 1520, 1.0, 1400),
+                 (99 * day, 1510, 0.0, 1500)]
+        week = ratings.change(games, 7, 100 * day)
+        self.assertEqual((week["change"], week["games"], week["score"]), (10, 2, 50))
+        self.assertEqual(ratings.change(games, 7, 200 * day)["games"], 0)
+        entry = [{"games": games}]
+        self.assertEqual(ratings.active(entry, 199 * day), entry)
+        self.assertEqual(ratings.active(entry, 200 * day), [])
+        entry = [{"source": "lichess", "speed": "blitz", "games": games}]
+        after = ratings.after_each_game(entry, {"blitz": 1530})[0]["games"]
+        self.assertEqual([g[1] for g in after], [1520, 1510, 1530])
+        found = ratings.milestones(games)
+        self.assertEqual((found["streak"], found["best_win"][3], found["to_goal"]),
+                         (2, 1600, 90))
 
 
 class QueueTest(unittest.TestCase):

@@ -83,7 +83,12 @@ class LibraryPage(Gtk.Box):
         self.refresh_accounts()
         self.reload()
         self._timer = GLib.timeout_add_seconds(
-            AUTO_EVERY, lambda: self.check_new(True) or True)
+            AUTO_EVERY, self._tick)
+
+    def _tick(self):
+        self.window.refresh_charts()  # "7 days" moves on without new games too
+        self.check_new(True)
+        return True
 
     def close(self):
         GLib.source_remove(self._timer)
@@ -193,11 +198,12 @@ class LibraryPage(Gtk.Box):
 
     def _unqueued(self):
         """Games still needing analysis that are not in the running queue."""
-        analyzer = self.window.analyzer
-        return [i for i in self.window.store.pending() if analyzer.state(i) is None]
+        known = self.window.analyzer.known()
+        return [i for i in self.window.store.pending() if i not in known]
 
     def reload(self):
         self.refresh_accounts()
+        self.window.play.show_ratings()
         games = self.window.store.list(self._search.get_text().strip())
         self._model.splice(0, self._model.get_n_items(), [GameItem(g) for g in games])
         empty = not games and not self._search.get_text()
@@ -258,7 +264,7 @@ class LibraryPage(Gtk.Box):
             return report
 
         def work():
-            before, errors = store.counts()[1], []
+            before, errors, live = store.counts()[1], [], None
             for name, run in (
                     ("Lichess", lichess_user and (lambda report: importer.import_lichess(
                         store, client, lichess_user, report, stop))),
@@ -270,10 +276,17 @@ class LibraryPage(Gtk.Box):
                     run(progress(name))
                 except Exception as error:
                     errors.append(f"{name}: {error}")
-            return store.counts()[1] - before, errors
+            if lichess_user and not stop.is_set():
+                try:
+                    live = {lichess_user.lower(): importer.lichess_ratings(lichess_user)}
+                except Exception as error:  # the last saved ratings stay
+                    errors.append(f"Lichess: {error}")
+            return store.counts()[1] - before, errors, live
 
         def done(result):
-            added, errors = result
+            added, errors, live = result
+            if live:
+                settings["lichess_ratings"] = live
             if not errors:
                 self._checked.set_label(_(
                     "Last checked {time}. New games are checked every 15 minutes."
@@ -285,6 +298,7 @@ class LibraryPage(Gtk.Box):
             if added or not quiet:  # rebuilding the list scrolls it to the top
                 self.reload()
                 self.window.auto_analyze()
+            self.window.refresh_charts()
             if quiet and not added:
                 return
             self.window.toast(errors[0] if errors and not quiet else ngettext(

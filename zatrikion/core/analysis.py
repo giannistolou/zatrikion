@@ -277,9 +277,15 @@ class BatchAnalyzer:
     def add(self, ids):
         """Queue more games; already queued ones are left where they are."""
         with self._lock:
-            new = [i for i in ids if i not in self._queue and i not in self._working]
+            known = {*self._queue, *self._working}
+            new = [i for i in ids if i not in known]
             self._queue += new
             self._total += len(new)
+
+    def known(self):
+        """The games queued or being analysed."""
+        with self._lock:
+            return {*self._queue, *self._working}
 
     def prioritize(self, game_id):
         with self._lock:
