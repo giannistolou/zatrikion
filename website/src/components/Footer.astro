@@ -1,7 +1,15 @@
 ---
+import Consent from './Consent.astro';
 import { copy } from '../copy.js';
-const t = copy[Astro.props.lang];
+const { lang, anonymous = false } = Astro.props;
+const t = copy[lang];
 ---
 <footer><div class="wrap">
-  <span>{t.made[0]}<a href="https://giannistolou.gr">{t.made[1]}</a>{t.made[2]}</span><span>{t.legal}</span>
+  {!anonymous && <span>{t.made[0]}<a href="https://giannistolou.gr">{t.made[1]}</a>{t.made[2]}</span>}
+  <span>{t.legal}</span>
+  <span class="footer-links">
+    <a href={`${lang === 'el' ? '/el' : ''}/privacy/`}>{t.privacyLink}</a>
+    <button type="button" data-cookie-settings>{t.cookieSettings}</button>
+  </span>
 </div></footer>
+<Consent lang={lang} />

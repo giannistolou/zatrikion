@@ -1,11 +1,18 @@
 ---
-// Google Tag Manager
+// Google Tag Manager, loaded only after the visitor accepts analytics cookies.
 ---
-<script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-T2NBXQRS"></script>
 <script is:inline>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  // The container's page view triggers wait for this event.
-  dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  window.loadAnalytics = function () {
+    if (window.analyticsLoaded) return;
+    window.analyticsLoaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T2NBXQRS';
+    document.head.appendChild(script);
+  };
+  try { if (localStorage.getItem('consent') === 'yes') loadAnalytics(); } catch (e) {}
 </script>

@@ -1,0 +1,36 @@
+---
+import '../styles/global.css';
+import Analytics from './Analytics.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { privacy } from '../privacy.js';
+const { lang } = Astro.props;
+const t = privacy[lang];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <Analytics />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{t.title}. Zatrikion</title>
+  <meta name="description" content={t.intro}>
+  <link rel="icon" href="/icon.svg">
+</head>
+<body>
+  <Header lang={lang} path="privacy/" />
+  <main>
+    <section class="wrap prose">
+      <h1>{t.title}</h1>
+      <p class="muted">{t.updated}</p>
+      <p>{t.intro}</p>
+      {t.sections.map(([title, lines]) => (
+        <Fragment><h2>{title}</h2>{lines.map((line) => <p>{line}</p>)}</Fragment>
+      ))}
+      <h2>{t.contactTitle}</h2>
+      <p>{t.contactText} <a href={t.contact}>{t.contactLink}</a>.</p>
+    </section>
+  </main>
+  <Footer lang={lang} anonymous />
+</body>
+</html>

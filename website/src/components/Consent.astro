@@ -1,0 +1,52 @@
+---
+import { copy } from '../copy.js';
+const { lang } = Astro.props;
+const t = copy[lang].consent;
+---
+<div class="consent" role="region" aria-label={t.title} hidden>
+  <div>
+    <strong>{t.title}</strong>
+    <p>{t.text} <a href={`${lang === 'el' ? '/el' : ''}/privacy/`}>{t.more}</a></p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn secondary" data-consent="no">{t.reject}</button>
+    <button type="button" class="btn secondary" data-consent="yes">{t.accept}</button>
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    var box = document.querySelector('.consent');
+    var choice = null;
+    try { choice = localStorage.getItem('consent'); } catch (e) {}
+    box.hidden = choice === 'yes' || choice === 'no';
+
+    function forget() {   // remove Google Analytics cookies
+      var parts = location.hostname.split('.');
+      var domains = [''];
+      for (var i = 0; i < parts.length - 1; i++) domains.push('; domain=.' + parts.slice(i).join('.'));
+      document.cookie.split(';').forEach(function (cookie) {
+        var name = cookie.split('=')[0].trim();
+        if (name.indexOf('_ga') !== 0) return;
+        domains.forEach(function (domain) {
+          document.cookie = name + '=; max-age=0; path=/' + domain;
+        });
+      });
+    }
+
+    document.addEventListener('click', function (event) {
+      if (event.target.closest('[data-cookie-settings]')) {
+        box.hidden = false;
+        box.querySelector('button').focus();
+        return;
+      }
+      var button = event.target.closest('[data-consent]');
+      if (!button) return;
+      var value = button.dataset.consent;
+      try { localStorage.setItem('consent', value); } catch (e) {}
+      box.hidden = true;
+      if (value === 'yes') { loadAnalytics(); return; }
+      forget();
+      if (window.analyticsLoaded) location.reload();   // stop the tag that is running
+    });
+  })();
+</script>
