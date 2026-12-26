@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: zatrikion\n"
 "Report-Msgid-Bugs-To: https://github.com/giannistolou/zatrikion/issues\n"
-"POT-Creation-Date: 2026-12-26 19:59+0200\n"
+"POT-Creation-Date: 2026-12-26 20:04+0200\n"
 "Language: el\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -57,14 +57,14 @@ msgstr "βασιλιάς"
 #: zatrikion/core/explain.py:21 zatrikion/core/pgn.py:32
 #: zatrikion/ui/game.py:128 zatrikion/ui/local2.py:87
 #: zatrikion/ui/local2.py:169 zatrikion/ui/local2.py:268
-#: zatrikion/ui/play.py:132 zatrikion/ui/review.py:399
+#: zatrikion/ui/play.py:138 zatrikion/ui/review.py:399
 msgid "White"
 msgstr "Λευκά"
 
 #: zatrikion/core/explain.py:21 zatrikion/core/pgn.py:33
 #: zatrikion/ui/game.py:128 zatrikion/ui/local2.py:87
 #: zatrikion/ui/local2.py:169 zatrikion/ui/local2.py:268
-#: zatrikion/ui/play.py:132 zatrikion/ui/review.py:399
+#: zatrikion/ui/play.py:138 zatrikion/ui/review.py:399
 msgid "Black"
 msgstr "Μαύρα"
 
@@ -654,12 +654,12 @@ msgstr[1] "{n} νέες παρτίδες."
 msgid "Every game is already analyzed."
 msgstr "Όλες οι παρτίδες έχουν αναλυθεί."
 
-#: zatrikion/ui/local2.py:27 zatrikion/ui/play.py:243
+#: zatrikion/ui/local2.py:27 zatrikion/ui/play.py:249
 msgid "Variant"
 msgstr "Παραλλαγή"
 
 #: zatrikion/ui/local2.py:30 zatrikion/ui/local2.py:185
-#: zatrikion/ui/play.py:237 zatrikion/ui/stats.py:337
+#: zatrikion/ui/play.py:243 zatrikion/ui/stats.py:337
 msgid "Clock"
 msgstr "Χρονόμετρο"
 
@@ -671,11 +671,11 @@ msgstr "Χωρίς χρονόμετρο"
 msgid "Turn the board after each move"
 msgstr "Στροφή της σκακιέρας μετά από κάθε κίνηση"
 
-#: zatrikion/ui/local2.py:37 zatrikion/ui/local2.py:58 zatrikion/ui/play.py:115
+#: zatrikion/ui/local2.py:37 zatrikion/ui/local2.py:58 zatrikion/ui/play.py:121
 msgid "Two players"
 msgstr "Δύο παίκτες"
 
-#: zatrikion/ui/local2.py:39 zatrikion/ui/play.py:115
+#: zatrikion/ui/local2.py:39 zatrikion/ui/play.py:121
 msgid "Start"
 msgstr "Έναρξη"
 
@@ -713,7 +713,7 @@ msgstr "Μηδενισμός"
 msgid "Press Space or your side when you have moved."
 msgstr "Πάτησε Space ή την πλευρά σου αφού παίξεις."
 
-#: zatrikion/ui/local2.py:207 zatrikion/ui/play.py:117
+#: zatrikion/ui/local2.py:207 zatrikion/ui/play.py:123
 #: zatrikion/ui/window.py:555
 msgid "Chess clock"
 msgstr "Σκακιστικό χρονόμετρο"
@@ -929,11 +929,11 @@ msgstr "Με το Stockfish"
 msgid "This computer"
 msgstr "Αυτός ο υπολογιστής"
 
-#: zatrikion/ui/pgnopen.py:18 zatrikion/ui/play.py:119
+#: zatrikion/ui/pgnopen.py:18 zatrikion/ui/play.py:125
 msgid "Analyze a game"
 msgstr "Ανάλυση παρτίδας"
 
-#: zatrikion/ui/pgnopen.py:21 zatrikion/ui/play.py:119
+#: zatrikion/ui/pgnopen.py:21 zatrikion/ui/play.py:125
 msgid "Open PGN"
 msgstr "Άνοιγμα PGN"
 
@@ -1020,7 +1020,7 @@ msgstr "Τοποθέτηση: {piece}"
 msgid "Your ratings"
 msgstr "Η βαθμολογία σου"
 
-#: zatrikion/ui/play.py:50 zatrikion/ui/play.py:337
+#: zatrikion/ui/play.py:50 zatrikion/ui/play.py:343
 msgid "Looking for an opponent"
 msgstr "Αναζήτηση αντιπάλου"
 
@@ -1040,144 +1040,148 @@ msgstr "Συνδέσου από τον περιηγητή για να παίξε
 msgid "Sign In to Lichess"
 msgstr "Σύνδεση στο Lichess"
 
-#: zatrikion/ui/play.py:71 zatrikion/ui/play.py:173
-msgid "Quick Match"
-msgstr "Γρήγορος αγώνας"
+#: zatrikion/ui/play.py:77
+msgid "More"
+msgstr "Περισσότερα"
 
-#: zatrikion/ui/play.py:75
+#: zatrikion/ui/play.py:81
 msgid "Lichess computer"
 msgstr "Υπολογιστής του Lichess"
 
-#: zatrikion/ui/play.py:77
+#: zatrikion/ui/play.py:83
 msgid "Level"
 msgstr "Επίπεδο"
 
-#: zatrikion/ui/play.py:82
+#: zatrikion/ui/play.py:88
 msgid "Start Game on Lichess"
 msgstr "Έναρξη στο Lichess"
 
-#: zatrikion/ui/play.py:85
+#: zatrikion/ui/play.py:91
 msgid "Challenge a Lichess player"
 msgstr "Πρόκληση σε παίκτη του Lichess"
 
-#: zatrikion/ui/play.py:86 zatrikion/ui/welcome.py:12
+#: zatrikion/ui/play.py:92 zatrikion/ui/welcome.py:12
 #: zatrikion/ui/window.py:457
 msgid "Lichess username"
 msgstr "Όνομα χρήστη Lichess"
 
-#: zatrikion/ui/play.py:89 zatrikion/ui/play.py:185 zatrikion/ui/puzzles.py:47
+#: zatrikion/ui/play.py:95 zatrikion/ui/play.py:191 zatrikion/ui/puzzles.py:47
 msgid "Rated"
 msgstr "Βαθμολογούμενη"
 
-#: zatrikion/ui/play.py:93
+#: zatrikion/ui/play.py:99
 msgid "Send Challenge"
 msgstr "Αποστολή πρόκλησης"
 
-#: zatrikion/ui/play.py:99
+#: zatrikion/ui/play.py:105
 msgid "More on Lichess"
 msgstr "Περισσότερα στο Lichess"
 
-#: zatrikion/ui/play.py:100
+#: zatrikion/ui/play.py:106
 msgid "Tournaments"
 msgstr "Τουρνουά"
 
-#: zatrikion/ui/play.py:112
+#: zatrikion/ui/play.py:118
 msgid "On this computer"
 msgstr "Σε αυτόν τον υπολογιστή"
 
-#: zatrikion/ui/play.py:113
+#: zatrikion/ui/play.py:119
 msgid "These work without a connection or an account."
 msgstr "Λειτουργούν χωρίς σύνδεση ή λογαριασμό."
 
-#: zatrikion/ui/play.py:115
+#: zatrikion/ui/play.py:121
 msgid "Pass the computer between turns"
 msgstr "Δίνετε τον υπολογιστή ο ένας στον άλλο"
 
-#: zatrikion/ui/play.py:117
+#: zatrikion/ui/play.py:123
 msgid "For a game on a real board"
 msgstr "Για παρτίδα σε αληθινή σκακιέρα"
 
-#: zatrikion/ui/play.py:117
+#: zatrikion/ui/play.py:123
 msgid "Open"
 msgstr "Άνοιγμα"
 
-#: zatrikion/ui/play.py:119
+#: zatrikion/ui/play.py:125
 msgid "Open or paste a PGN"
 msgstr "Άνοιξε ή επικόλλησε ένα PGN"
 
-#: zatrikion/ui/play.py:126
+#: zatrikion/ui/play.py:132
 msgid "Play Stockfish"
 msgstr "Παίξε με το Stockfish"
 
-#: zatrikion/ui/play.py:128
+#: zatrikion/ui/play.py:134
 msgid "Strength"
 msgstr "Δυναμικότητα"
 
-#: zatrikion/ui/play.py:131
+#: zatrikion/ui/play.py:137
 msgid "You play"
 msgstr "Παίζεις με"
 
-#: zatrikion/ui/play.py:132
+#: zatrikion/ui/play.py:138
 msgid "A random color"
 msgstr "Τυχαίο χρώμα"
 
-#: zatrikion/ui/play.py:134
+#: zatrikion/ui/play.py:140
 msgid "Play Offline"
 msgstr "Παίξε εκτός σύνδεσης"
 
-#: zatrikion/ui/play.py:205
+#: zatrikion/ui/play.py:179
+msgid "Quick Match"
+msgstr "Γρήγορος αγώνας"
+
+#: zatrikion/ui/play.py:211
 msgid "Always rated, in your browser"
 msgstr "Πάντα βαθμολογούμενη, στον περιηγητή"
 
-#: zatrikion/ui/play.py:212
+#: zatrikion/ui/play.py:218
 msgid "Custom time"
 msgstr "Προσαρμοσμένος χρόνος"
 
-#: zatrikion/ui/play.py:214
+#: zatrikion/ui/play.py:220
 msgid "Minutes"
 msgstr "Λεπτά"
 
-#: zatrikion/ui/play.py:217
+#: zatrikion/ui/play.py:223
 msgid "Increment in seconds"
 msgstr "Προσαύξηση σε δευτερόλεπτα"
 
-#: zatrikion/ui/play.py:220
+#: zatrikion/ui/play.py:226
 msgid "Start Game"
 msgstr "Έναρξη παρτίδας"
 
-#: zatrikion/ui/play.py:256
+#: zatrikion/ui/play.py:262
 msgid "Website"
 msgstr "Ιστότοπος"
 
-#: zatrikion/ui/play.py:257
+#: zatrikion/ui/play.py:263
 msgid "Source Code"
 msgstr "Πηγαίος κώδικας"
 
-#: zatrikion/ui/play.py:286
+#: zatrikion/ui/play.py:292
 msgid "Your turn"
 msgstr "Σειρά σου"
 
-#: zatrikion/ui/play.py:286
+#: zatrikion/ui/play.py:292
 msgid "Waiting"
 msgstr "Αναμονή"
 
-#: zatrikion/ui/play.py:312
+#: zatrikion/ui/play.py:318
 msgid "Challenge declined."
 msgstr "Η πρόκληση απορρίφθηκε."
 
-#: zatrikion/ui/play.py:351
+#: zatrikion/ui/play.py:357
 msgid "Type a Lichess username first."
 msgstr "Γράψε πρώτα ένα όνομα χρήστη Lichess."
 
-#: zatrikion/ui/play.py:357 zatrikion/ui/play.py:382
+#: zatrikion/ui/play.py:363 zatrikion/ui/play.py:388
 msgid "Waiting for your opponent"
 msgstr "Αναμονή για τον αντίπαλο"
 
-#: zatrikion/ui/play.py:383
+#: zatrikion/ui/play.py:389
 msgid "Rematch offered. It starts when your opponent accepts."
 msgstr "Ζήτησες ρεβάνς. Ξεκινά μόλις δεχτεί ο αντίπαλος."
 
-#: zatrikion/ui/play.py:388
+#: zatrikion/ui/play.py:394
 msgid "Rematch offered."
 msgstr "Ζήτησες ρεβάνς."
 

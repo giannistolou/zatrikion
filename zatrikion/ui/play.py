@@ -68,8 +68,14 @@ class PlayPage(Gtk.Stack):
         page.append(self._sign_in)
 
         quick = Adw.PreferencesGroup()
-        quick.add(button(_("Quick Match"), self._quick_match, "pill",
-                         "suggested-action", halign=Gtk.Align.CENTER))
+        # One click for the usual rapid and classical games, the rest in a panel.
+        choices = []
+        for speed, minutes, increment in (("rapid", 10, 0), ("classical", 30, 0)):
+            choices.append(button(f"{speed_name(speed)} {minutes}+{increment}",
+                                  lambda m=minutes, i=increment: self._seek(m, i),
+                                  "pill", "suggested-action", hexpand=True))
+        choices.append(button(_("More"), self._quick_match, "pill", hexpand=True))
+        quick.add(ds.row(*choices, gap=ds.S2))
         page.append(quick)
 
         computer = Adw.PreferencesGroup(title=_("Lichess computer"))
