@@ -8,18 +8,15 @@ import { latestRelease } from '../release.js';
 const { lang } = Astro.props;
 const t = copy[lang];
 const release = await latestRelease();
-const tour = lang === 'el' ? '/tour-el' : '/tour';
 const prefix = ['./', 'sudo apt install ./', 'sudo dnf install ./'];
 const source = 'https://github.com/giannistolou/zatrikion';
-const icons = {
-  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
-  puzzle: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-  import: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
-  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
-  retry: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-  chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+const home = lang === 'el' ? '/el/' : '/';
+const shots = ['review', 'play', 'stats', 'games'];
+const paths = {
+  prev: 'm10 3-5 5 5 5',
+  next: 'm6 3 5 5-5 5',
+  out: 'M7 3H3v10h10V9M9 2h5v5M14 2 7 9',
 };
-const shots = ['/review.png', '/play.png'];
 ---
 <!doctype html>
 <html lang={lang}>
@@ -34,93 +31,87 @@ const shots = ['/review.png', '/play.png'];
 <body>
   <Header lang={lang} />
   <main>
-    <div class="wide hero"><div class="tile">
-      <div class="copy">
-        <h1>{t.title}</h1>
-        <p>{t.lead}</p>
-        <div class="actions">
-          <a class="btn strong" href="#download">{t.cta}</a>
-          <a class="btn secondary" href={source}>{t.code}</a>
-        </div>
-      </div>
-      <div class="tour">
-        <figure class="shot">
-          <video muted loop playsinline preload="metadata" width="1000" height="720" poster={`${tour}.png`} aria-label={t.tour}>
-            <source src={`${tour}.webm`} type="video/webm">
-            <source src={`${tour}.mp4`} type="video/mp4">
-          </video>
-        </figure>
-        <div class="actions">
-          <a class="btn secondary" href={`${lang === 'el' ? '/el/' : '/'}showcase/`}>{t.allApp}</a>
-          <button type="button" class="btn secondary" data-play={t.playTour} data-pause={t.pauseTour}>{t.playTour}</button>
-        </div>
-      </div>
-    </div></div>
+    <div class="hero" id="top">
+      <img src="/icon.svg" alt="" width="128" height="128">
+      <h1>Zatrikion</h1>
+      <p class="tagline">{t.title.replace(/\.$/, '')}</p>
+      <p class="muted">{t.lead}</p>
+      <a class="btn pill suggested" href="#download">{t.cta}</a>
+    </div>
 
-    <section class="wrap" id="features">
-      <h2>{t.featuresTitle}</h2>
-      {t.groups.map((g, i) => (
-        <div class="group">
-          {i === 1 && <figure class="shot"><img src={shots[1]} alt={t.alt[1]}></figure>}
-          <div>
-            <h3>{g.title}</h3>
-            <p class="muted">{g.intro}</p>
-            <ul class="features">
-              {g.items.map(([icon, name, line]) => (
-                <li>
-                  <span class="ico"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" set:html={icons[icon]} /></span>
-                  <div><strong>{name}</strong><span>{line}</span></div>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {i === 0 && <figure class="shot"><img src={shots[0]} alt={t.alt[0]}></figure>}
-        </div>
-      ))}
-    </section>
-
-    <section class="wrap">
-      <div class="privacy">
-        <h2>{t.privacyTitle}</h2>
-        <div class="cols">{t.privacy.map(([a, b]) => <p><strong style="color:var(--on-inverse)">{a}</strong>{b}</p>)}</div>
+    <div class="carousel" role="region" aria-label={t.screenshots}>
+      <button type="button" class="arrow" data-step="-1" aria-label={t.previous}><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d={paths.prev}/></svg></button>
+      <div class="slides" tabindex="0">
+        {shots.map((name, i) => <img src={`/shots/${name}.png`} alt={t.slides[i][1]} width="1000" height="720" loading={i ? 'lazy' : undefined}>)}
       </div>
-    </section>
+      <button type="button" class="arrow" data-step="1" aria-label={t.next}><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d={paths.next}/></svg></button>
+    </div>
+    <div class="dots">{t.slides.map(([name], i) => <button type="button" aria-label={name} data-name={name} aria-current={i === 0 ? 'true' : undefined}></button>)}</div>
+    <p class="caption muted" aria-live="polite">{t.slides[0][0]}</p>
 
-    <section class="wrap" id="download">
-      <h2>{t.downloadTitle}</h2>
-      <p class="muted" style="margin-top:12px">{t.downloadIntro} {release.version && `${t.version} ${release.version}.`}</p>
-      <div class="downloads">
-        {t.packages.map(([name, who, cmd, button], i) => {
-          const files = release.packages[i];
-          return (
-            <div class="card">
-              <h3>{name}</h3><p>{who}</p><code>{files.length === 1 ? prefix[i] + files[0].name : cmd}</code>
-              <div class="actions">
-                {files.length === 0 && <a class="btn secondary" href={release.page}>{button}</a>}
-                {files.length === 1 && <a class="btn secondary" href={files[0].url}>{button}</a>}
-                {files.length > 1 && files.map((f) => <a class="btn secondary" href={f.url}>{`${name} ${f.name.match(/fc(\d+)/)?.[1] ?? f.name}`}</a>)}
+    <div class="clamp">
+      <div id="features">
+        {t.groups.map((g) => (
+          <section class="group">
+            <h2>{g.title}</h2><p class="muted">{g.intro}</p>
+            <div class="boxed">{g.items.map(([name, line]) => <div class="row"><div>{name}<small>{line}</small></div></div>)}</div>
+          </section>
+        ))}
+        <section class="group">
+          <h2>{t.privacyTitle}</h2>
+          <div class="boxed">{t.privacy.map(([name, line]) => <div class="row"><div>{name}<small>{line}</small></div></div>)}</div>
+        </section>
+      </div>
+
+      <section class="group" id="download">
+        <h2>{t.downloadTitle}</h2>
+        <p class="muted">{t.downloadIntro} {release.version && `${t.version} ${release.version}.`}</p>
+        <div class="boxed">
+          {t.packages.map(([name, who, cmd, button], i) => {
+            const files = release.packages[i];
+            const links = files.length === 0 ? [[release.page, t.download]]
+              : files.map((f) => [f.url, files.length === 1 ? t.download : `Fedora ${f.name.match(/fc(\d+)/)?.[1] ?? ''}`]);
+            return (
+              <div class="row">
+                <div>{name}<small>{who}</small><code>{files.length === 1 ? prefix[i] + files[0].name : cmd}</code></div>
+                <span class="end">{links.map(([url, label]) => <a class="btn" href={url} aria-label={files.length > 1 ? `${button} ${label}` : button}>{label}</a>)}</span>
               </div>
-            </div>
-          );
-        })}
-      </div>
-      <p style="margin-top:24px;font-size:15px"><a href={release.page}>{t.allReleases}</a></p>
-    </section>
+            );
+          })}
+        </div>
+        <p class="more"><a href={release.page}>{t.allReleases}</a></p>
+      </section>
 
-    <section class="wrap" id="questions">
-      <h2>{t.faqTitle}</h2>
-      <div class="faq">{t.faq.map(([q, a], i) => <details name="faq" open={i === 0}><summary>{q}</summary><p>{a}</p></details>)}</div>
-    </section>
+      <section class="group" id="questions">
+        <h2>{t.faqTitle}</h2>
+        <div class="boxed">{t.faq.map(([q, a]) => <details name="faq"><summary class="row"><div>{q}</div><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d={paths.next}/></svg></summary><p class="muted">{a}</p></details>)}</div>
+      </section>
+
+      <section class="group">
+        <h2>{t.project}</h2>
+        <div class="boxed">
+          <a class="row" href={`${home}showcase/`}><div>{t.allApp}<small>{t.showcaseShort}</small></div><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d={paths.next}/></svg></a>
+          {[[t.nav[2], 'github.com/giannistolou/zatrikion', source], [t.report, t.issues, `${source}/issues`]].map(([name, line, url]) => (
+            <a class="row" href={url}><div>{name}<small>{line}</small></div><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d={paths.out}/></svg></a>
+          ))}
+        </div>
+      </section>
+    </div>
   </main>
   <Footer lang={lang} />
   <script>
-    const video = document.querySelector('.tour video');
-    const button = document.querySelector('.tour button');
-    const label = () => { button.textContent = video.paused ? button.dataset.play : button.dataset.pause; };
-    video.addEventListener('play', label);
-    video.addEventListener('pause', label);
-    button.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
+    const slides = document.querySelector('.slides');
+    const dots = [...document.querySelectorAll('.dots button')];
+    const caption = document.querySelector('.caption');
+    const index = () => Math.round(slides.scrollLeft / slides.clientWidth);
+    const show = (i) => slides.scrollTo({ left: ((i + dots.length) % dots.length) * slides.clientWidth });
+    document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => show(index() + Number(b.dataset.step))));
+    dots.forEach((dot, i) => dot.addEventListener('click', () => show(i)));
+    slides.addEventListener('scroll', () => {
+      const i = index();
+      dots.forEach((dot, n) => (n === i ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current')));
+      caption.textContent = dots[i].dataset.name;
+    }, { passive: true });
   </script>
 </body>
 </html>

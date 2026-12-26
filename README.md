@@ -98,7 +98,7 @@ make check PYTHON=.venv/bin/python    # tests, desktop file and metainfo
 | --- | --- |
 | `zatrikion/core` | Lichess and Chess.com clients, analysis, storage. No GTK |
 | `zatrikion/ui` | GTK 4 and libadwaita screens |
-| `data` | Icons, fonts, desktop file, metainfo |
+| `data` | Icons, sounds, desktop file, metainfo |
 | `packaging` | deb, AppImage and RPM build files |
 | `website` | The landing page, built with Astro. `npm ci && npm run dev` |
 | `.github/workflows` | Tests and packages on every push to `main`; a release when the version is new |
@@ -121,7 +121,5 @@ Zatrikion is free software under the [GPL-3.0-or-later](LICENSE).
 
 - [python-chess](https://github.com/niklasf/python-chess) (GPL-3.0-or-later), including the cburnett piece drawings
 - [Stockfish](https://stockfishchess.org) (GPL-3.0)
-- [Lucide](https://lucide.dev) icons ([ISC and MIT](data/lucide/LICENSE))
-- Literata, Commissioner and JetBrains Mono fonts ([OFL 1.1](data/fonts/LICENSE.txt))
 
 Zatrikion is not affiliated with Lichess or Chess.com. A side project.

@@ -37,8 +37,8 @@ class LibraryPage(Gtk.Box):
         self._search = Gtk.SearchEntry(placeholder_text=_("Search players or openings"),
                                        hexpand=True)
         self._search.connect("search-changed", lambda _entry: self.reload())
-        self._import = button(_("Import games"), self.import_games, "pill")
-        self._analyze = button(_("Analyze all"), self.analyze_all, "pill",
+        self._import = button(_("Import Games"), self.import_games, "pill")
+        self._analyze = button(_("Analyze All"), self.analyze_all, "pill",
                                "suggested-action")
         # Wraps onto a second line when the window is narrow or the words are long.
         bar = Adw.WrapBox(child_spacing=ds.S2, line_spacing=ds.S2,
@@ -49,7 +49,7 @@ class LibraryPage(Gtk.Box):
         self._accounts = Gtk.ListBox(css_classes=["boxed-list"],
                                      selection_mode=Gtk.SelectionMode.NONE)
         self._progress = Gtk.ProgressBar(show_text=True, visible=False)
-        self._checked = label("", "dim", "caption", xalign=0.5, visible=False)
+        self._checked = label("", "dimmed", "caption", xalign=0.5, visible=False)
         head = ds.box(bar, self._accounts, self._checked, self._progress, gap=ds.S3)
         ds.pad(head, ds.S5)
         head.set_margin_bottom(ds.S3)
@@ -77,7 +77,7 @@ class LibraryPage(Gtk.Box):
         self._stack.add_named(scroller, "list")
         self._stack.add_named(ds.empty_state(
             _("No games yet"), _("Import your games from Lichess and Chess.com."),
-            button(_("Import games"), self.import_games, "pill", "suggested-action")),
+            button(_("Import Games"), self.import_games, "pill", "suggested-action")),
             "empty")
         self.append(self._stack)
         self.refresh_accounts()
@@ -116,10 +116,10 @@ class LibraryPage(Gtk.Box):
         title = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END,
                           css_classes=["heading"])
         meta = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END,
-                         css_classes=["dim", "caption"])
+                         css_classes=["dimmed", "caption"])
         text = ds.box(title, meta, gap=ds.S1, hexpand=True, valign=Gtk.Align.CENTER)
         score = Gtk.Label(xalign=1, css_classes=["title-4"])
-        status = Gtk.Label(xalign=1, css_classes=["dim", "caption"])
+        status = Gtk.Label(xalign=1, css_classes=["dimmed", "caption"])
         state = ds.box(score, status, gap=ds.S1, valign=Gtk.Align.CENTER)
         row = ds.pad(ds.box(square, text, state, horizontal=True, gap=ds.S3), ds.S2)
         row.square, row.title, row.meta = square, title, meta
@@ -191,10 +191,12 @@ class LibraryPage(Gtk.Box):
         text = _("{done} of {total} games analyzed").format(done=done, total=total)
         if running:
             text += ". " + (_("Paused during your live game.") if analyzer.paused
+                            else _("Analyzing older games slowly.") if analyzer.older
                             else _("Working in the background."))
         self._progress.set_text(text)
         self._analyze.set_label(
-            _("Stop analysis") if running and not self._unqueued() else _("Analyze all"))
+            _("Stop Analysis") if running and not analyzer.older and not self._unqueued()
+            else _("Analyze All"))
 
     def _unqueued(self):
         """Games still needing analysis that are not in the running queue."""
@@ -229,7 +231,7 @@ class LibraryPage(Gtk.Box):
 
     def _show_importing(self):
         self._quiet = False
-        self._import.set_label(_("Stop import"))
+        self._import.set_label(_("Stop Import"))
         self._progress.set_visible(True)
         self._progress.set_text(_("Importing"))
 
@@ -294,7 +296,7 @@ class LibraryPage(Gtk.Box):
                 self._checked.set_visible(True)
             quiet, self._quiet = self._quiet, False
             self._importing = None
-            self._import.set_label(_("Import games"))
+            self._import.set_label(_("Import Games"))
             if added or not quiet:  # rebuilding the list scrolls it to the top
                 self.reload()
                 self.window.auto_analyze()
@@ -309,8 +311,8 @@ class LibraryPage(Gtk.Box):
     # Analysis
 
     def analyze_all(self):
-        analyzer = self.window.analyzer
-        if analyzer and analyzer.active and not analyzer.stopped and not self._unqueued():
+        analyzer = self.window.analyzing()
+        if analyzer and not analyzer.older and not self._unqueued():
             self.window.stop_analysis()
             self.refresh_rows()
             return
@@ -320,4 +322,5 @@ class LibraryPage(Gtk.Box):
         if not pending:
             self.window.toast(_("Every game is already analyzed."))
             return
+        self.window.stop_older()  # restart at full speed
         self.window.analyze(pending, self.window.settings["workers"])

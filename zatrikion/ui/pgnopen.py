@@ -52,13 +52,13 @@ def ask_pgn(window):
         if window.review_pgn(value):
             dialog.close()
 
-    buttons = ds.box(button(_("Open file…"), open_file), button(_("Paste"), paste),
+    buttons = ds.box(button(_("Open File…"), open_file), button(_("Paste"), paste),
                      horizontal=True, gap=ds.S2)
     body = ds.pad(ds.box(
         Gtk.ScrolledWindow(child=text, min_content_height=220, css_classes=["card"]),
         buttons,
         button(_("Analyze with Stockfish"), review, "pill", "suggested-action"),
-        label(_("Analyzed games are saved under Games."), "dim", "caption"),
+        label(_("Analyzed games are saved under Games."), "dimmed", "caption"),
         gap=ds.S3), ds.S5)
     view = Adw.ToolbarView(content=body)
     view.add_top_bar(Adw.HeaderBar())

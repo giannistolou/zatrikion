@@ -17,7 +17,7 @@ class Chat(Gtk.Box):
         self._lines = []  # (username, text)
         self._muted = False
 
-        self._show = button(_("Show chat"), lambda: self._set_shown(True), "flat")
+        self._show = button(_("Show Chat"), lambda: self._set_shown(True), "flat")
         self.append(self._show)
 
         header = ds.box(horizontal=True, gap=ds.S2)
@@ -34,10 +34,10 @@ class Chat(Gtk.Box):
                                             hscrollbar_policy=Gtk.PolicyType.NEVER)
         self._entry = Gtk.Entry(placeholder_text=_("Message"), max_length=140)
         self._entry.connect("activate", self._submit)
-        self._error = label("", "dim", "caption", visible=False)
-        report_button = button(_("Report or block on Lichess"), report, "flat")
+        self._error = label("", "dimmed", "caption", visible=False)
+        report_button = button(_("Report or Block on Lichess"), report, "flat")
         self._body = ds.box(header, self._scroller, self._entry, self._error,
-                            report_button, gap=ds.S2, css_classes=["tile"])
+                            report_button, gap=ds.S2, css_classes=["card", "padded"])
         self.append(self._body)
         self.apply()
 

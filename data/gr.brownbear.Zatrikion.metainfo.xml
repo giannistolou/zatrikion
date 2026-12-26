@@ -10,6 +10,7 @@
   <developer id="gr.brownbear">
     <name>Giannis Apostolou</name>
   </developer>
+  <update_contact>zatrikion@brownbear.gr</update_contact>
   <description>
     <p>Play on Lichess, solve puzzles and review your games with Stockfish on your own computer.</p>
     <p xml:lang="el">Παίξε στο Lichess, λύσε γρίφους και ανάλυσε τις παρτίδες σου με το Stockfish στον υπολογιστή σου.</p>

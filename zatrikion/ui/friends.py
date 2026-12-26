@@ -52,7 +52,7 @@ class Friends(Adw.PreferencesGroup):
                 return
             if getattr(error, "status", None) in (401, 403):
                 # Signed in before this feature asked for the friends list.
-                row = Adw.ButtonRow(title=_("Sign in again to see your friends"))
+                row = Adw.ButtonRow(title=_("Sign In Again to See Your Friends"))
                 row.connect("activated", lambda _row: self.window.sign_in())
             else:
                 row = Adw.ActionRow(title=str(error), use_markup=False)

@@ -33,27 +33,27 @@ def _date(played):
 def _change(value):
     """A rating change, told by arrow as well as colour."""
     if not value:
-        return label(_("No change"), "dim", wrap=False, xalign=1)
+        return label(_("No change"), "dimmed", wrap=False, xalign=1)
     return label(f"{'▲' if value > 0 else '▼'} {abs(value)}", "heading",
                  "success" if value > 0 else "error", wrap=False, xalign=1)
 
 
 def _tile(caption, value, *below):
-    return ds.box(label(caption, "dim", "caption"), label(value, "title-1"), *below,
-                  gap=ds.S1, css_classes=["tile"], hexpand=True)
+    return ds.box(label(caption, "dimmed", "caption"), label(value, "title-1"), *below,
+                  gap=ds.S1, css_classes=["card", "padded"], hexpand=True)
 
 
 def tiles(series):
     """For each site, the rating at every speed and how the week moved it."""
     content = ds.box(gap=ds.S2)
     for source in dict.fromkeys(s["source"] for s in series):
-        content.append(label(site_name(source), "dim", "caption"))
+        content.append(label(site_name(source), "dimmed", "caption"))
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
                            min_children_per_line=2, max_children_per_line=3,
                            column_spacing=ds.S3, row_spacing=ds.S3)
         for entry in (s for s in series if s["source"] == source):
             week = ratings.change(entry["games"], 7, time.time() * 1000)
-            below = ds.box(_change(week["change"]), label(_("7 days"), "dim"),
+            below = ds.box(_change(week["change"]), label(_("7 days"), "dimmed"),
                            horizontal=True, gap=ds.S2)
             flow.append(_tile(speed_name(entry["speed"]), str(entry["games"][-1][1]),
                               below))
@@ -94,7 +94,7 @@ class RatingsView(Gtk.Box):
             widget.connect("notify::selected",
                            lambda w, _p: self._choose(w.get_selected()))
         else:
-            widget = Adw.ToggleGroup(halign=Gtk.Align.CENTER, css_classes=["pills"])
+            widget = Adw.ToggleGroup(halign=Gtk.Align.CENTER)
             for name in names:
                 widget.add(Adw.Toggle(label=name))
             widget.set_active(selected)
@@ -108,7 +108,7 @@ class RatingsView(Gtk.Box):
             self.remove(child)
         if not self._series:
             self.append(label(_("No rated games yet. Add your username and import."),
-                              "dim"))
+                              "dimmed"))
             return
         entry = next(s for s in self._series
                      if (s["source"], s["speed"]) == self._chosen)
@@ -117,11 +117,10 @@ class RatingsView(Gtk.Box):
 
         high = max(games, key=lambda g: g[1])
         low = min(games, key=lambda g: g[1])
-        self.append(ds.box(
+        self.append(ds.row(
             _tile(_("Now"), str(games[-1][1])),
             _tile(_("Highest, {date}").format(date=_date(high[0])), str(high[1])),
-            _tile(_("Lowest, {date}").format(date=_date(low[0])), str(low[1])),
-            horizontal=True, gap=ds.S3, homogeneous=True))
+            _tile(_("Lowest, {date}").format(date=_date(low[0])), str(low[1]))))
 
         recent = [g for g in games if g[0] >= now - 90 * ratings.DAY_MS]
         title = _("Last 90 days")
@@ -135,11 +134,11 @@ class RatingsView(Gtk.Box):
             group.add(card)
             self.append(group)
 
-        grid = Gtk.Grid(column_spacing=ds.S4, row_spacing=ds.S4,
-                        column_homogeneous=True)
-        ds.pad(grid, ds.S4)
+        grid = Gtk.Grid(column_spacing=ds.S2, row_spacing=ds.S4)
+        ds.pad(grid, ds.S2)
         for column, name in enumerate((_("Period"), _("Rating"), _("Games"), _("Score"))):
-            grid.attach(label(name, "dim", wrap=False, xalign=0 if not column else 1),
+            grid.attach(label(name, "dimmed", wrap=False, xalign=0 if not column else 1,
+                              hexpand=True),
                         column, 0, 1, 1)
         names = (_("7 days"), _("30 days"), _("90 days"), _("1 year"))
         for row, (name, days) in enumerate(zip(names, ratings.PERIODS), 1):

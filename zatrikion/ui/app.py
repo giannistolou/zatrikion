@@ -7,7 +7,7 @@ gi.require_version("Adw", "1")
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .. import APP_ID, APP_NAME, VERSION
+from .. import APP_ID, APP_NAME, EMAIL, VERSION
 from ..core.settings import Settings
 from ..core.store import Store
 from ..i18n import _
@@ -24,7 +24,7 @@ class App(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        style.install(os.path.join(ROOT, "data", "fonts"))
+        style.install()
         Gtk.Window.set_default_icon_name(APP_ID)
         display_icons = os.path.join(ROOT, "data", "icons")
         if os.path.isdir(display_icons):
@@ -66,7 +66,8 @@ class App(Adw.Application):
         Adw.AboutDialog(
             application_name=APP_NAME, application_icon=APP_ID, version=VERSION,
             developer_name="Giannis Apostolou",
-            website="https://giannistolou.gr", license_type=Gtk.License.GPL_3_0,
+            website="https://giannistolou.gr", support_url=f"mailto:{EMAIL}",
+            license_type=Gtk.License.GPL_3_0,
             comments=_("A side project. "
                        "Play on Lichess, solve Lichess puzzles and review your "
                        "games with Stockfish. Not affiliated with Lichess or "

@@ -46,10 +46,6 @@ class Lichess:
         form = {"time": minutes, "increment": increment, "rated": str(rated).lower()}
         return Stream(self._url("/api/board/seek"), "POST", form, self.token, timeout=60)
 
-    def seek_correspondence(self, days, rated):
-        return self._post("/api/board/seek",
-                          form={"days": days, "rated": str(rated).lower()})
-
     def challenge_ai(self, level, limit, increment, color="random",
                      variant="standard", fen=None, days=None):
         form = {"level": level, "color": color, "variant": variant}

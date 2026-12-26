@@ -29,12 +29,11 @@ class PuzzlesPage(Adw.Bin):
         self.board = Board(self._move)
 
         self._heading = label(_("Lichess puzzles"), "title-1")
-        self._info = label("", "dim")
-        self._feedback = label("", "feedback")
+        self._info = label("", "dimmed")
+        self._feedback = label("", "card", "padded")
         self._hint = button(_("Hint"), self._show_hint, "pill")
-        self._solution = button(_("Show solution"), self._show_solution, "pill")
-        hints = ds.box(self._hint, self._solution, horizontal=True, gap=ds.S2,
-                       homogeneous=True)
+        self._solution = button(_("Show Solution"), self._show_solution, "pill")
+        hints = ds.row(self._hint, self._solution, gap=ds.S2)
 
         options = Gtk.ListBox(css_classes=["boxed-list"],
                               selection_mode=Gtk.SelectionMode.NONE)
@@ -62,12 +61,12 @@ class PuzzlesPage(Adw.Bin):
         panel = ds.box(
             ds.box(self._heading, self._info, gap=ds.S1),
             ds.box(self._feedback,
-                   button(_("Next puzzle"), self.load, "pill", "suggested-action"),
+                   button(_("Next Puzzle"), self.load, "pill", "suggested-action"),
                    hints,
-                   button(_("Daily puzzle"), lambda: self.load(daily=True), "pill")),
+                   button(_("Daily Puzzle"), lambda: self.load(daily=True), "pill")),
             ds.box(label(_("Theme"), "heading"), themes, gap=ds.S2),
             options,
-            label(_("Puzzles come from Lichess and need a connection."), "dim", "caption"),
+            label(_("Puzzles come from Lichess and need a connection."), "dimmed", "caption"),
             gap=ds.S5)
         self.set_child(Split(BoardColumn(board=self.board), panel))
         self._info.set_visible(False)
@@ -112,7 +111,7 @@ class PuzzlesPage(Adw.Bin):
             self._heading.set_label(_("White to play") if puzzle.color
                                     else _("Black to play"))
             self._theme = "mix" if daily else theme
-            self._info.set_label(_("Daily puzzle") if daily
+            self._info.set_label(_("Daily Puzzle") if daily
                                  else "" if theme == "mix" else dict(THEMES)[theme])
             self._say(_("Find the best move."))
             self._show()
@@ -126,7 +125,7 @@ class PuzzlesPage(Adw.Bin):
 
     def _say(self, text, tone=None):
         self._feedback.set_label(text)
-        self._feedback.set_css_classes(["feedback"] + ([tone] if tone else []))
+        self._feedback.set_css_classes(["card", "padded"] + ([tone] if tone else []))
 
     def _show(self, arrow=None):
         puzzle = self.puzzle
