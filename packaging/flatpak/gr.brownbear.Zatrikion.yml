@@ -1,0 +1,47 @@
+id: gr.brownbear.Zatrikion
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: zatrikion
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: stockfish
+    buildsystem: simple
+    build-commands:
+      - make -C src -j$FLATPAK_BUILDER_N_JOBS build ARCH=x86-64-sse41-popcnt
+      - install -Dm755 src/stockfish /app/bin/stockfish
+    sources:
+      - type: git
+        url: https://github.com/official-stockfish/Stockfish.git
+        tag: sf_19
+        commit: edb0d9db6731067ec50ce619ff372b463bc4dd5d
+      - type: file
+        url: https://tests.stockfishchess.org/api/nn/nn-1a298aa575a0.nnue
+        sha256: 1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2
+        dest: src
+        dest-filename: nn-1a298aa575a0.nnue
+  - name: python-chess
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-index --no-deps --prefix=/app chess-2.0.0-py3-none-any.whl
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/bf/9f/21f94e62f427b3861cff277841239756a067fe6e6877abf7b3a17b9a1146/chess-2.0.0-py3-none-any.whl
+        sha256: 9380ec671a1a3234cbbded1605381f5e7ff3a975fdf276b28bff1faa73c65033
+  - name: zatrikion
+    buildsystem: simple
+    build-commands:
+      - make install PREFIX=/app
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .venv
+          - .flatpak-builder
+          - build
+          - repo
