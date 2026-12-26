@@ -1,0 +1,74 @@
+name: Flatpak
+# Builds the .flatpak from packaging/flatpak/ and attaches it to the release of
+# the version in zatrikion/__init__.py. It runs after Packages, or by hand.
+on:
+  workflow_run:
+    workflows: [Packages]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    paths: ['packaging/flatpak/**', '.github/workflows/flatpak.yml']
+permissions:
+  contents: read
+env:
+  APP_ID: gr.brownbear.Zatrikion
+  MANIFEST: packaging/flatpak/gr.brownbear.Zatrikion.yml
+jobs:
+  build:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      built: ${{ steps.manifest.outputs.present }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: manifest
+        run: |
+          if [ -s "$MANIFEST" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$MANIFEST is missing or empty, nothing to build"
+          fi
+      - if: steps.manifest.outputs.present == 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y flatpak
+          # Ubuntu blocks the sandbox the builder needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.flatpak.Builder
+      - if: steps.manifest.outputs.present == 'true'
+        run: |
+          flatpak run org.flatpak.Builder --user --install-deps-from=flathub \
+            --force-clean --repo=repo build "$MANIFEST"
+          version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' zatrikion/__init__.py)
+          mkdir -p dist
+          flatpak build-bundle repo "dist/Zatrikion-$version-x86_64.flatpak" "$APP_ID" \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+      - if: steps.manifest.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: flatpak
+          path: dist/*.flatpak
+
+  attach:
+    needs: build
+    if: needs.build.outputs.built == 'true' && github.event_name != 'pull_request' && (github.event_name == 'workflow_run' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: flatpak
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=$(ls *.flatpak)
+          version=${file#Zatrikion-}
+          gh release upload "v${version%-x86_64.flatpak}" "$file" --clobber --repo "$GITHUB_REPOSITORY"
