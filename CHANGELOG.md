@@ -17,6 +17,7 @@ The app now follows GNOME style, with stock libadwaita instead of a custom theme
 
 ### Changed
 
+- The website has a new landing page in GNOME style, with a screenshot carousel and boxed lists.
 - Colors, fonts, buttons, switchers, entries and lists are libadwaita's own, so the system accent color and font apply.
 - Icons are GNOME symbolic icons.
 - Empty screens use the standard status page.
