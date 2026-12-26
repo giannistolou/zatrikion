@@ -55,7 +55,7 @@ def summary_prompt(stats):
         lines.append(f"Weakest opening: {opening['name']}, {opening['accuracy']}% "
                      f"accuracy over {opening['games']} games.")
     return ("Facts:\n" + "\n".join(lines) + "\n\nFor each frequent error, give one "
-            "concrete habit to practise at the board. Then one sentence on the phase "
+            "concrete habit to practice at the board. Then one sentence on the phase "
             "and opening. At most 120 words.")
 
 

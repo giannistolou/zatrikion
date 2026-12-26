@@ -2,8 +2,8 @@ Name:           zatrikion
 Version:        0.1.0
 Release:        1%{?dist}
 Summary:        Play on Lichess and review your games with Stockfish
-# python-chess (bundled) is GPL-3.0-or-later, Lucide icons ISC and MIT, fonts OFL-1.1
-License:        GPL-3.0-or-later AND ISC AND MIT AND OFL-1.1
+# python-chess (bundled) is GPL-3.0-or-later
+License:        GPL-3.0-or-later
 URL:            https://github.com/giannistolou/zatrikion
 Source0:        %{name}-%{version}.tar.gz
 # Fedora does not package python-chess

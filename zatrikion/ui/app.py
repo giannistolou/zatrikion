@@ -24,7 +24,7 @@ class App(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        style.install(os.path.join(ROOT, "data", "fonts"))
+        style.install()
         Gtk.Window.set_default_icon_name(APP_ID)
         display_icons = os.path.join(ROOT, "data", "icons")
         if os.path.isdir(display_icons):

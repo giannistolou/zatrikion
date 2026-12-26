@@ -50,3 +50,5 @@ def save(name, samples):
 save("move", knock(330, 0.09, 0.5, 0.45, 1))
 save("capture", mix(knock(240, 0.09, 1.0, 0.55, 2), knock(420, 0.08, 0.8, 0.4, 3), 0.035))
 save("check", mix(knock(330, 0.09, 0.5, 0.4, 4), bell(880, 0.22, 0.28), 0.02))
+save("start", mix(bell(523, 0.25, 0.35), bell(784, 0.35, 0.35), 0.12))
+save("end", mix(bell(659, 0.25, 0.35), bell(440, 0.45, 0.35), 0.16))

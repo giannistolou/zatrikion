@@ -5,7 +5,7 @@ import threading
 
 import chess
 import chess.pgn
-from gi.repository import Adw, Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango, PangoCairo
 
 from ..core.analysis import (LABELS, VERSION, LiveEngine, analyse_game, move_accuracy,
                              open_engine, san_line, win_percent)
@@ -53,6 +53,8 @@ class EvalBar(Gtk.DrawingArea):
 
     def show(self, score, flipped):
         self.score, self.flipped = score, flipped
+        wide = self.create_pango_layout(format_score(score).lstrip("+")).get_pixel_size()[0]
+        self.set_size_request(max(30, wide), -1)
         self.update_property([Gtk.AccessibleProperty.LABEL],
                              [f"{format_score(score)}. {standing(score)}"])
         self.queue_draw()
@@ -67,8 +69,11 @@ class EvalBar(Gtk.DrawingArea):
                           height * share)
         context.fill()
         text = format_score(self.score).lstrip("+")
-        context.select_font_face("Commissioner", 0, 1)
-        context.set_font_size(10)
+        layout = self.create_pango_layout(text)
+        attributes = Pango.AttrList()
+        attributes.insert(Pango.attr_scale_new(0.75))
+        attributes.insert(Pango.attr_weight_new(Pango.Weight.BOLD))
+        layout.set_attributes(attributes)
         white_at_bottom = not self.flipped
         leading_white = share >= 0.5
         bottom = leading_white == white_at_bottom
@@ -76,9 +81,9 @@ class EvalBar(Gtk.DrawingArea):
             context.set_source_rgb(0.16, 0.11, 0.08)
         else:
             context.set_source_rgb(0.96, 0.91, 0.85)
-        wide = context.text_extents(text).width
-        context.move_to((width - wide) / 2, height - 6 if bottom else 14)
-        context.show_text(text)
+        wide, high = layout.get_pixel_size()
+        context.move_to((width - wide) / 2, height - high - 2 if bottom else 2)
+        PangoCairo.show_layout(context, layout)
 
 
 class EvalGraph(Gtk.DrawingArea):
@@ -105,8 +110,9 @@ class EvalGraph(Gtk.DrawingArea):
         return max(0, min(last, round(x / max(1, self.get_width()) * last)))
 
     def _draw(self, _area, context, width, height):
-        colours = style.palette()
-        context.set_source_rgb(*style.rgb(colours["surface_container"]))
+        ink = self.get_color()
+        fg = ink.red, ink.green, ink.blue
+        context.set_source_rgba(*fg, 0.06)
         context.rectangle(0, 0, width, height)
         context.fill()
         if len(self.values) < 2:
@@ -118,15 +124,15 @@ class EvalGraph(Gtk.DrawingArea):
             context.line_to(index * step, y_of(value))
         context.line_to(width, height)
         context.close_path()
-        context.set_source_rgba(*style.rgb(colours["primary"]), 0.5)
+        context.set_source_rgba(*fg, 0.3)
         context.fill()
         context.set_line_width(1)
-        context.set_source_rgb(*style.rgb(colours["on_surface_variant"]))
+        context.set_source_rgba(*fg, 0.5)
         context.move_to(0, height / 2)
         context.line_to(width, height / 2)
         context.stroke()
         context.set_line_width(2)
-        context.set_source_rgb(*style.rgb(colours["accent"]))
+        context.set_source_rgb(*style.accent())
         context.move_to(self.current * step, 0)
         context.line_to(self.current * step, height)
         context.stroke()
@@ -167,60 +173,60 @@ class ReviewPage:
         board_row = ds.box(self.eval_bar, self.board, horizontal=True, gap=ds.S2)
 
         controls = ds.box(horizontal=True, gap=ds.S2, halign=Gtk.Align.CENTER)
-        controls.append(icon_button("chevron-first", _("First move"), lambda: self.go(0)))
-        controls.append(icon_button("chevron-left", _("Previous move"),
+        controls.append(icon_button("go-first-symbolic", _("First move"), lambda: self.go(0)))
+        controls.append(icon_button("go-previous-symbolic", _("Previous move"),
                                     lambda: self._step(-1)))
-        self._play_button = icon_button("play", _("Play the game"), self._toggle_play,
+        self._play_button = icon_button("media-playback-start-symbolic", _("Play the game"), self._toggle_play,
                                         "suggested-action")
         controls.append(self._play_button)
         for icon, text, action in (
-                ("chevron-right", _("Next move"), lambda: self._step(1)),
-                ("chevron-last", _("Last move"), lambda: self.go(len(self._played))),
-                ("arrow-up-down", _("Flip board"), self._flip)):
+                ("go-next-symbolic", _("Next move"), lambda: self._step(1)),
+                ("go-last-symbolic", _("Last move"), lambda: self.go(len(self._played))),
+                ("object-flip-vertical-symbolic", _("Flip board"), self._flip)):
             controls.append(icon_button(icon, text, action))
         column = BoardColumn((self.cards[0],), board_row, (self.cards[1], controls),
                              extra=30 + ds.S2)
 
         panel = ds.box(gap=ds.S3)
         panel.append(label(self.game["opening"] or _("Game review"), "title-3"))
-        self._feedback = ds.box(horizontal=True, css_classes=["feedback"])
+        self._feedback = ds.box(horizontal=True, css_classes=["card", "padded"])
         self._badge = Adw.Bin(valign=Gtk.Align.START)
         words = ds.box(gap=ds.S1, hexpand=True)
         self._title = label("", "heading")
         self._detail = label("")
-        self._best = label("", "dim", "caption")
+        self._best = label("", "dimmed", "caption")
         for widget in (self._title, self._detail, self._best):
             words.append(widget)
         self._feedback.append(self._badge)
         self._feedback.append(words)
         panel.append(self._feedback)
 
-        self._back = button(_("Back to the game"), self.back_to_game, "pill",
+        self._back = button(_("Back to the Game"), self.back_to_game, "pill",
                             "suggested-action", visible=False)
-        self._undo = button(_("Undo my move"), self._undo_line, "pill", visible=False)
-        self._show_best = button(_("Show the best move"), self._reveal, "pill")
+        self._undo = button(_("Undo My Move"), self._undo_line, "pill", visible=False)
+        self._show_best = button(_("Show the Best Move"), self._reveal, "pill")
         for widget in (self._back, self._undo, self._show_best):
             panel.append(widget)
 
-        jumps = ds.box(horizontal=True, gap=ds.S2, homogeneous=True)
-        self._previous_key = button(_("Previous key"), lambda: self._jump(-1), "pill")
-        self._next_key = button(_("Next key"), lambda: self._jump(1), "pill")
+        jumps = ds.row(gap=ds.S2)
+        self._previous_key = button(_("Previous Key"), lambda: self._jump(-1), "pill")
+        self._next_key = button(_("Next Key"), lambda: self._jump(1), "pill")
         jumps.append(self._previous_key)
         jumps.append(self._next_key)
         panel.append(jumps)
 
         self.graph = EvalGraph(self.go, self._describe)
-        self._graph_card = ds.box(self.graph, css_classes=["tile"])
+        self._graph_card = ds.box(self.graph, css_classes=["card", "padded"])
         panel.append(self._graph_card)
         self.moves = MoveList(self.go, 220)
-        panel.append(ds.box(self.moves, css_classes=["tile"]))
+        panel.append(ds.box(self.moves, css_classes=["card", "padded"]))
         self._summary = ds.box()
         panel.append(self._summary)
-        self._analyze = button(_("Analyze this game"), self.analyze, "pill",
+        self._analyze = button(_("Analyze This Game"), self.analyze, "pill",
                                "suggested-action")
         panel.append(self._analyze)
         panel.append(label(_("Drag a piece to try your own move and see what "
-                             "changes."), "dim", "caption"))
+                             "changes."), "dimmed", "caption"))
 
         split = Split(column, panel)
         keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
@@ -289,13 +295,13 @@ class ReviewPage:
             return True
 
         self._autoplay = GLib.timeout_add(1100, tick)
-        self._play_button.get_child().set_name_("pause")
+        self._play_button.set_icon_name("media-playback-pause-symbolic")
 
     def _pause(self):
         if self._autoplay:
             GLib.source_remove(self._autoplay)
             self._autoplay = None
-        self._play_button.get_child().set_name_("play")
+        self._play_button.set_icon_name("media-playback-start-symbolic")
 
     def _key_plies(self):
         analysis = self.game["analysis"]
@@ -447,7 +453,7 @@ class ReviewPage:
         self._undo.set_visible(False)
         self._show_best.set_visible(bool(info and info["best"]
                                          and info["uci"] != info["best"]))
-        self._feedback.set_css_classes(["feedback"])
+        self._feedback.set_css_classes(["card", "padded"])
         self._badge.set_child(None)
         self._best.set_label("")
         if info:
@@ -492,8 +498,8 @@ class ReviewPage:
         outdated = bool(analysis) and analysis.get("version", 1) < VERSION
         self._analyze.set_visible(analysis is None or outdated)
         self._analyze.set_sensitive(True)
-        self._analyze.set_label(_("Analyze again for more detail") if outdated
-                                else _("Analyze this game"))
+        self._analyze.set_label(_("Analyze Again for More Detail") if outdated
+                                else _("Analyze This Game"))
         for widget in (self._graph_card, self._previous_key, self._next_key):
             widget.set_visible(analysis is not None)
         while child := self._summary.get_first_child():
@@ -508,7 +514,7 @@ class ReviewPage:
 
     def _summarize(self, analysis):
         """Accuracy, then how many moves of each kind each player made."""
-        grid = Gtk.Grid(column_spacing=12, row_spacing=6, css_classes=["tile"])
+        grid = Gtk.Grid(column_spacing=12, row_spacing=6, css_classes=["card", "padded"])
         names = [self.game["white"], self.game["black"]]
         cell = lambda text, *classes: label(text, *classes, xalign=0.5, wrap=False,
                                             ellipsize=3, max_width_chars=12)
@@ -517,7 +523,7 @@ class ReviewPage:
             accuracy = analysis["accuracy"]["white" if column == 0 else "black"]
             grid.attach(cell("–" if accuracy is None else f"{accuracy}%", "title-2"),
                         2 * column, 1, 1, 1)
-            grid.attach(cell(_("accuracy"), "dim", "caption"), 2 * column, 2, 1, 1)
+            grid.attach(cell(_("accuracy"), "dimmed", "caption"), 2 * column, 2, 1, 1)
         row = 3
         for kind in LABELS:
             counts = [sum(m["label"] == kind for m in analysis["moves"][start::2])
@@ -541,8 +547,8 @@ class ReviewPage:
             for column, color in enumerate((chess.WHITE, chess.BLACK)):
                 text = (f"{round(sum(values[color]) / len(values[color]))}%"
                         if values[color] else "–")
-                grid.attach(cell(text, "dim"), 2 * column, row, 1, 1)
-            grid.attach(label(PHASE_NAMES[stage], "dim", xalign=0.5), 1, row, 1, 1)
+                grid.attach(cell(text, "dimmed"), 2 * column, row, 1, 1)
+            grid.attach(label(PHASE_NAMES[stage], "dimmed", xalign=0.5), 1, row, 1, 1)
             row += 1
         grid.set_halign(Gtk.Align.FILL)
         grid.get_child_at(0, 0).set_hexpand(True)

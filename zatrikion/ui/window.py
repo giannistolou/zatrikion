@@ -2,7 +2,7 @@
 
 import threading
 
-from gi.repository import Adw, Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import APP_ID, APP_NAME
 from ..core import coach, importer, oauth, pgn
@@ -62,10 +62,14 @@ class Window(Adw.ApplicationWindow):
         header = Adw.HeaderBar()
         switcher = Adw.InlineViewSwitcher(stack=stack)
         header.set_title_widget(switcher)
-        wordmark = ds.box(Gtk.Image(icon_name=APP_ID, pixel_size=28),
-                          Gtk.Label(label=APP_NAME, css_classes=["wordmark"]),
-                          horizontal=True, gap=ds.S2, margin_start=ds.S2)
-        header.pack_start(wordmark)
+        # Narrow windows show the current view's name, with the tabs at the bottom.
+        heading = Adw.WindowTitle()
+
+        def name_view(*_args):
+            heading.set_title(stack.get_page(stack.get_visible_child()).get_title())
+
+        stack.connect("notify::visible-child", name_view)
+        name_view()
         menu = Gio.Menu()
         account = Gio.Menu()
         account.append(_("Sign In to Lichess"), "win.sign-in")
@@ -77,8 +81,9 @@ class Window(Adw.ApplicationWindow):
         general.append(_("Keyboard Shortcuts"), "win.shortcuts")
         general.append(_("About Zatrikion"), "app.about")
         menu.append_section(None, general)
-        more = Gtk.MenuButton(menu_model=menu, primary=True, css_classes=["flat"],
-                              child=ds.Icon("menu", 20), tooltip_text=_("Main menu"))
+        more = Gtk.MenuButton(menu_model=menu, primary=True,
+                              icon_name="open-menu-symbolic",
+                              tooltip_text=_("Main menu"))
         more.update_property([Gtk.AccessibleProperty.LABEL], [_("Main menu")])
         header.pack_end(more)
         view = Adw.ToolbarView(content=stack)
@@ -88,18 +93,14 @@ class Window(Adw.ApplicationWindow):
         view.add_top_bar(self._offline)
         bottom = ds.pad(Adw.InlineViewSwitcher(stack=stack, halign=Gtk.Align.CENTER,
                                                can_shrink=True,
+                                               homogeneous=False,
                                                css_classes=["bottom-tabs"]), ds.S2)
         bottom.set_visible(False)
         view.add_bottom_bar(bottom)
         self._navigation.add(Adw.NavigationPage(title=APP_NAME, child=view, tag="main"))
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
-        narrow.add_setter(header, "title-widget", GObject.Value(Gtk.Widget, None))
+        narrow.add_setter(header, "title-widget", heading)
         narrow.add_setter(bottom, "visible", True)
-        narrow.add_setter(header, "show-title", False)  # the wordmark names the app
-        narrow.add_setter(wordmark, "visible", True)
-        medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 900sp"))
-        medium.add_setter(wordmark, "visible", False)
-        self.add_breakpoint(medium)
         self.add_breakpoint(narrow)
 
         for name, handler in (("sign-in", self.sign_in), ("sign-out", self.sign_out),
@@ -133,10 +134,12 @@ class Window(Adw.ApplicationWindow):
         path = self.engine_path()
         if path and self.engine_allowed():
             key = ("local", GLib.get_monotonic_time())
+            sounds.play("start")
             self._push(key, lambda: LocalGame(self, level, color, path))
 
     def open_two_players(self, variant, control, flip):
         key = ("two", GLib.get_monotonic_time())
+        sounds.play("start")
         self._push(key, lambda: TwoPlayerGame(self, variant, control, flip))
 
     def open_clock(self):
@@ -259,7 +262,10 @@ class Window(Adw.ApplicationWindow):
         game_id = game.get("gameId") or game.get("id")
         if kind == "gameStart":
             if game.get("compat", {}).get("board") is False:
-                return  # too fast for third-party apps
+                # Too fast to play here, but no engine help while it runs.
+                if game.get("speed") != "correspondence":
+                    self._browser_game(game_id)
+                return
             realtime = game.get("speed") != "correspondence"
             opponent = game.get("opponent", {}).get("username", _("Opponent"))
             self.play.add_game(game_id, opponent, game.get("isMyTurn"))
@@ -268,12 +274,23 @@ class Window(Adw.ApplicationWindow):
                 self.live_games.add(game_id)
                 self._pause_engine()
                 if new:
+                    if not game.get("hasMoved"):  # not one already under way
+                        sounds.play("start")
                     self.play.game_started()
                     self.open_game(game_id)
         elif kind == "gameFinish":
             self.game_finished(game_id)
         elif kind == "challenge":
             self._incoming(event["challenge"])
+
+    def _browser_game(self, game_id):
+        """A game being played on lichess.org."""
+        if game_id in self.live_games:
+            return
+        self.live_games.add(game_id)
+        self._pause_engine()
+        self.play.cancel_pending()
+        self._navigation.pop_to_tag("main")  # closes any open analysis
 
     def _incoming(self, challenge):
         challenger = challenge.get("challenger", {})
@@ -468,7 +485,7 @@ class Window(Adw.ApplicationWindow):
 
         chat.connect("notify::active", chat_switched)
         looks.add(chat)
-        sound = Adw.SwitchRow(title=_("Move sounds"), active=self.settings["sounds"])
+        sound = Adw.SwitchRow(title=_("Sounds"), active=self.settings["sounds"])
 
         def sound_switched(row, _param):
             self.settings["sounds"] = sounds.enabled = row.get_active()
