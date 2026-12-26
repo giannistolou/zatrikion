@@ -2,7 +2,7 @@
 
 All notable changes to Zatrikion are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-26
 
 The app now follows GNOME style, with stock libadwaita instead of a custom theme ([#1](https://github.com/giannistolou/zatrikion/issues/1)).
 
@@ -45,5 +45,5 @@ The app now follows GNOME style, with stock libadwaita instead of a custom theme
 
 First release.
 
-[0.2.0]: https://github.com/giannistolou/zatrikion/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/giannistolou/zatrikion/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/giannistolou/zatrikion/releases/tag/v0.1.0

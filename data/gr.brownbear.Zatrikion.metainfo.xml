@@ -23,19 +23,45 @@
     <p>Zatrikion is not affiliated with Lichess or Chess.com.</p>
   </description>
   <launchable type="desktop-id">gr.brownbear.Zatrikion.desktop</launchable>
-  <url type="homepage">https://github.com/giannistolou/zatrikion</url>
+  <url type="homepage">https://zatrikion.brownbear.gr</url>
   <url type="bugtracker">https://github.com/giannistolou/zatrikion/issues</url>
   <url type="vcs-browser">https://github.com/giannistolou/zatrikion</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#e9a93c</color>
+    <color type="primary" scheme_preference="dark">#2a1d14</color>
+  </branding>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/giannistolou/zatrikion/main/docs/screenshots/review.png</image>
-      <caption>Reviewing a game</caption>
+      <image>https://raw.githubusercontent.com/giannistolou/zatrikion/v0.2.0/docs/screenshots/play.png</image>
+      <caption>Start a game on Lichess or on this computer</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/giannistolou/zatrikion/v0.2.0/docs/screenshots/review.png</image>
+      <caption>Review a game with Stockfish</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/giannistolou/zatrikion/v0.2.0/docs/screenshots/games.png</image>
+      <caption>Your games from Lichess and Chess.com</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/giannistolou/zatrikion/v0.2.0/docs/screenshots/stats.png</image>
+      <caption>Follow how you improve</caption>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1">
     <content_attribute id="social-info">moderate</content_attribute>
   </content_rating>
   <releases>
+    <release version="0.2.0" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Follows GNOME style, so the system accent color, font and Large Text apply</li>
+          <li>Quick Match with more time controls</li>
+          <li>Older games are analyzed in the background</li>
+          <li>Sounds when a game starts and ends</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-24">
       <description><p>First release.</p></description>
     </release>
