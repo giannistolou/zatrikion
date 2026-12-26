@@ -6,26 +6,20 @@ import random
 import chess
 from gi.repository import Adw, Gtk
 
+from .. import APP_ID
+
 from ..core import variants
 from ..i18n import _
 from . import ds, ratings
 from .friends import Friends
 from .local2 import ask_two_players
-from .names import site_name, speed_name
 from .pgnopen import ask_pgn
 from .util import on_main, run_async
 from .widgets import button, label
 
 # The Board API only pairs random opponents at rapid speed or slower.
-# The quick match panel, by speed: minutes and increment.
-SEEKS = (("rapid", ((8, 0), (10, 0), (10, 5), (15, 0), (15, 10), (20, 0))),
-         ("classical", ((30, 0), (30, 20), (45, 0), (45, 45), (60, 0), (60, 30))),
-         ("blitz", ((3, 0), (3, 2), (5, 0), (5, 3))),
-         ("bullet", ((1, 0), (2, 1))))
-# Lichess closes these to apps, so they join the queue on the website.
-IN_BROWSER = ("blitz", "bullet")
+SEEKS = ((10, 0), (10, 5), (15, 10), (30, 0), (30, 20), (45, 45))
 CLOCKS = ((3, 0), (3, 2), (5, 0), (5, 3), (10, 0), (10, 5), (15, 10), (30, 0))
-WEBSITE = "https://zatrikion.brownbear.gr"
 
 
 class PlayPage(Gtk.Stack):
@@ -39,17 +33,22 @@ class PlayPage(Gtk.Stack):
         page = scroller.content
         self.add_named(scroller, "main")
 
-        self._signed_in, self._is_online = False, True
-        self._logo = Gtk.Image(icon_name="zatrikion-logo", pixel_size=96)
-        self._rating_line = label("", "dimmed", xalign=0.5, visible=False)
-        self._where = Adw.ToggleGroup(halign=Gtk.Align.CENTER, css_classes=["round"],
-                                      margin_top=ds.S3)
-        self._where.add(Adw.Toggle(name="online", label=_("Online")))
-        self._where.add(Adw.Toggle(name="here", label=_("This Computer")))
-        self._where.connect("notify::active-name", lambda *_a: self._show_view())
-        page.append(ds.box(self._logo, label(_("Ready to Play?"), "title-1", xalign=0.5,
-                                             justify=Gtk.Justification.CENTER),
-                           self._rating_line, self._where, gap=ds.S2))
+        hero_group = Adw.PreferencesGroup()
+        hero = ds.box(horizontal=True, gap=ds.S4, css_classes=["hero"])
+        hero.append(Gtk.Image(icon_name=APP_ID, pixel_size=72))
+        words = ds.box(gap=ds.S1, valign=Gtk.Align.CENTER, hexpand=True)
+        words.append(label(_("Ready for a game?"), "title-2"))
+        words.append(label(_("Play people on Lichess, or Stockfish on this computer."),
+                           "dim"))
+        hero.append(words)
+        hero_group.add(hero)
+        page.append(hero_group)
+
+        self._ratings = Adw.PreferencesGroup(title=_("Your ratings"), visible=False)
+        self._rating_tiles = None
+        self._rating_data = None
+        page.append(self._ratings)
+        self.connect("map", lambda _widget: self.show_ratings())
 
         waiting = Adw.PreferencesGroup(visible=False)
         self._waiting = Adw.ActionRow(title=_("Looking for an opponent"))
@@ -60,23 +59,6 @@ class PlayPage(Gtk.Stack):
         self._waiting_group = waiting
         page.append(waiting)
 
-        quick = Adw.PreferencesGroup()
-        # One click for the usual rapid and classical games, the rest in a panel.
-        choices = []
-        for speed, minutes, increment in (("rapid", 10, 0), ("classical", 30, 0)):
-            choices.append(button(f"{speed_name(speed)} {minutes}+{increment}",
-                                  lambda m=minutes, i=increment: self._seek(m, i),
-                                  "pill", "suggested-action", hexpand=True))
-        choices.append(button(_("More"), self._quick_match, "pill", hexpand=True))
-        quick.add(ds.row(*choices, gap=ds.S2))
-        page.append(quick)
-
-        self._ratings = Adw.PreferencesGroup(title=_("Your ratings"), visible=False)
-        self._rating_tiles = None
-        self._rating_data = None
-        page.append(self._ratings)
-        self.connect("map", lambda _widget: self.show_ratings())
-
         self._ongoing = Adw.PreferencesGroup(title=_("Your games on Lichess"),
                                              visible=False)
         page.append(self._ongoing)
@@ -84,10 +66,24 @@ class PlayPage(Gtk.Stack):
         self._sign_in = Adw.PreferencesGroup(
             title=_("Play on Lichess"),
             description=_("Sign in in your browser to play people online."))
-        sign_in = Adw.ButtonRow(title=_("Sign In to Lichess"))
+        sign_in = Adw.ButtonRow(title=_("Sign in to Lichess"))
         sign_in.connect("activated", lambda _row: window.sign_in())
         self._sign_in.add(sign_in)
         page.append(self._sign_in)
+
+        random_group = Adw.PreferencesGroup(
+            title=_("Random opponent on Lichess"),
+            description=_("Lichess pairs third-party apps at rapid speed or slower."))
+        self._rated = Adw.SwitchRow(title=_("Rated"), active=False)
+        random_group.add(self._rated)
+        grid = Gtk.Grid(column_spacing=ds.S2, row_spacing=ds.S2,
+                        column_homogeneous=True, margin_top=ds.S3)
+        for index, (minutes, increment) in enumerate(SEEKS):
+            grid.attach(button(f"{minutes}+{increment}",
+                               lambda m=minutes, i=increment: self._seek(m, i), "pill"),
+                        index % 3, index // 3, 1, 1)
+        random_group.add(grid)
+        page.append(random_group)
 
         computer = Adw.PreferencesGroup(title=_("Lichess computer"))
         self._level = Adw.SpinRow.new_with_range(1, 8, 1)
@@ -96,20 +92,25 @@ class PlayPage(Gtk.Stack):
         computer.add(self._level)
         self._ai_variant = self._variant_row(computer)
         self._ai_clock = self._clock_row(computer, 4)
-        computer.add(self._action(_("Start Game on Lichess"), self._play_computer))
+        computer.add(self._action(_("Start game on Lichess"), self._play_computer))
         page.append(computer)
 
         friend = Adw.PreferencesGroup(title=_("Challenge a Lichess player"))
         self._friend = Adw.EntryRow(title=_("Lichess username"))
         self._friend.connect("entry-activated", lambda _row: self._challenge())
         friend.add(self._friend)
-        self._friend_rated = Adw.SwitchRow(title=_("Rated"), active=True)
-        friend.add(self._friend_rated)
         self._friend_variant = self._variant_row(friend)
         self._friend_clock = self._clock_row(friend, 4)
-        friend.add(self._action(_("Send Challenge"), self._challenge))
+        friend.add(self._action(_("Send challenge"), self._challenge))
         page.append(friend)
 
+        daily = Adw.PreferencesGroup(title=_("Correspondence on Lichess"))
+        self._days = Adw.SpinRow.new_with_range(1, 14, 1)
+        self._days.set_title(_("Days per move"))
+        self._days.set_value(3)
+        daily.add(self._days)
+        daily.add(self._action(_("Post game"), self._correspondence))
+        page.append(daily)
         self._friends = Friends(window, self._challenge_friend)
         page.append(self._friends)
 
@@ -123,7 +124,7 @@ class PlayPage(Gtk.Stack):
             more.add(row)
         page.append(more)
         self._more = more
-        self._online = (quick, computer, friend, self._friends)
+        self._online = (random_group, computer, friend, daily, self._friends)
 
         tools = Adw.PreferencesGroup(
             title=_("On this computer"),
@@ -146,14 +147,10 @@ class PlayPage(Gtk.Stack):
         self._local_level.set_value(window.settings["local_level"])
         local.add(self._local_level)
         self._local_color = Adw.ComboRow(title=_("You play"), model=Gtk.StringList.new(
-            [_("A random color"), _("White"), _("Black")]))
+            [_("A random colour"), _("White"), _("Black")]))
         local.add(self._local_color)
-        local.add(self._action(_("Play Offline"), self._play_local))
+        local.add(self._action(_("Play offline"), self._play_local))
         page.append(local)
-        self._here = (tools, local)
-
-        page.append(self._about_group())
-        self._show_view()
         self._signed_in = False
 
     def show_ratings(self):
@@ -170,13 +167,6 @@ class PlayPage(Gtk.Stack):
             self._rating_tiles = ratings.tiles(series)
             self._ratings.add(self._rating_tiles)
         self._ratings.set_visible(bool(series))
-        main = next((e for e in series if (e["source"], e["speed"]) == ("lichess", "rapid")),
-                    series[0] if series else None)
-        if main:
-            self._rating_line.set_label(" ".join((
-                site_name(main["source"]), speed_name(main["speed"]),
-                str(main["games"][-1][1]))))
-        self._rating_line.set_visible(bool(main))
 
     def _play_local(self):
         level = int(self._local_level.get_value())
@@ -187,87 +177,11 @@ class PlayPage(Gtk.Stack):
         self.window.play_local(level, color)
 
     def set_online(self, online):
-        """Offline, only the games on this computer are offered."""
-        self._is_online = online
-        self._show_view()
-
-    def _show_view(self):
-        """Lichess or this computer, whichever the switch says."""
-        online = self._is_online and self._where.get_active_name() != "here"
+        """Offline, only the local game is offered."""
         for group in self._online:
             group.set_visible(online and self._signed_in)
         self._sign_in.set_visible(online and not self._signed_in)
         self._more.set_visible(online)
-        self._ongoing.set_visible(online and bool(self._rows))
-        for group in self._here:
-            group.set_visible(not online)
-        self._where.set_visible(self._is_online)
-
-    def _quick_match(self):
-        """The panel of time controls. One click starts a game."""
-        settings = self.window.settings
-        dialog = Adw.Dialog(title=_("Quick Match"), content_width=480)
-
-        def start(minutes, increment, speed):
-            dialog.close()
-            if speed in IN_BROWSER:
-                self.cancel_pending()  # one queue at a time
-                Gtk.UriLauncher(
-                    uri=f"https://lichess.org/#pool/{minutes}+{increment}").launch(
-                        self.window, None, None)
-            else:
-                self._seek(minutes, increment)
-
-        rated = Adw.SwitchRow(title=_("Rated"), active=settings["quick_rated"])
-        rated.connect("notify::active", lambda row, _param: settings.__setitem__(
-            "quick_rated", row.get_active()))
-        options = Adw.PreferencesGroup()
-        options.add(rated)
-        body = ds.box(options, gap=ds.S4)
-        # Lichess's website queues are always rated.
-        always_rated = []
-
-        for speed, clocks in SEEKS:
-            grid = Gtk.Grid(column_spacing=ds.S2, row_spacing=ds.S2,
-                            column_homogeneous=True)
-            columns = 3 if len(clocks) % 3 == 0 else 2
-            for index, (minutes, increment) in enumerate(clocks):
-                tile = button(f"{minutes}+{increment}",
-                              lambda m=minutes, i=increment, v=speed: start(m, i, v))
-                tile.add_css_class("title-4")
-                grid.attach(tile, index % columns, index // columns, 1, 1)
-            title = speed_name(speed)
-            if speed in IN_BROWSER:
-                title += " · " + _("Always rated, in your browser")
-                grid.set_sensitive(settings["quick_rated"])
-                always_rated.append(grid)
-            body.append(ds.box(label(title, "heading"), grid, gap=ds.S2))
-
-        # Any other time control, rapid or slower.
-        custom = Adw.PreferencesGroup()
-        more = Adw.ExpanderRow(title=_("Custom time"))
-        minutes = Adw.SpinRow.new_with_range(8, 180, 1)
-        minutes.set_title(_("Minutes"))
-        minutes.set_value(25)
-        increment = Adw.SpinRow.new_with_range(0, 180, 1)
-        increment.set_title(_("Increment in seconds"))
-        for row in (minutes, increment):
-            more.add_row(row)
-        more.add_row(self._action(_("Start Game"), lambda: start(
-            int(minutes.get_value()), int(increment.get_value()), "custom")))
-        custom.add(more)
-        body.append(custom)
-
-        rated.connect("notify::active", lambda row, _param: [
-            grid.set_sensitive(row.get_active()) for grid in always_rated])
-
-        ds.pad(body, ds.S4)
-        view = Adw.ToolbarView(content=Gtk.ScrolledWindow(
-            child=body, propagate_natural_height=True,
-            hscrollbar_policy=Gtk.PolicyType.NEVER))
-        view.add_top_bar(Adw.HeaderBar())
-        dialog.set_child(view)
-        dialog.present(self.window)
 
     def _clock_row(self, group, selected):
         row = Adw.ComboRow(title=_("Clock"), model=Gtk.StringList.new(
@@ -280,19 +194,6 @@ class PlayPage(Gtk.Stack):
                            model=Gtk.StringList.new(list(variants.NAMES.values())))
         group.add(row)
         return row
-
-    def _about_group(self):
-        """Where to find the app."""
-        links = Adw.PreferencesGroup(title="Brown Bear")
-        for title, url in ((_("Website"), WEBSITE),
-                           (_("Source Code"), f"{WEBSITE}/codebase")):
-            row = Adw.ActionRow(title=title, subtitle=url.removeprefix("https://"),
-                                activatable=True)
-            row.add_suffix(Gtk.Image.new_from_icon_name("adw-external-link-symbolic"))
-            row.connect("activated", lambda _row, u=url: Gtk.UriLauncher(
-                uri=u).launch(self.window, None, None))
-            links.add(row)
-        return links
 
     def _action(self, title, handler):
         row = Adw.ButtonRow(title=title)
@@ -320,13 +221,13 @@ class PlayPage(Gtk.Stack):
         row.connect("activated", lambda _row: self.window.open_game(game_id))
         self._rows[game_id] = row
         self._ongoing.add(row)
-        self._show_view()
+        self._ongoing.set_visible(True)
 
     def remove_game(self, game_id):
         row = self._rows.pop(game_id, None)
         if row:
             self._ongoing.remove(row)
-        self._show_view()
+        self._ongoing.set_visible(bool(self._rows))
 
     # Starting games
 
@@ -363,8 +264,7 @@ class PlayPage(Gtk.Stack):
         self.cancel_pending()
 
     def _seek(self, minutes, increment):
-        stream = self.window.lichess.seek(minutes, increment,
-                                          self.window.settings["quick_rated"])
+        stream = self.window.lichess.seek(minutes, increment, self._rated.get_active())
         self._wait_on(stream, _("Looking for an opponent")
                       + f" ({minutes}+{increment})")
 
@@ -384,7 +284,7 @@ class PlayPage(Gtk.Stack):
         minutes, increment = CLOCKS[self._friend_clock.get_selected()]
         variant = list(variants.NAMES)[self._friend_variant.get_selected()]
         stream = self.window.lichess.challenge_user(
-            name, minutes * 60, increment, self._friend_rated.get_active(), variant)
+            name, minutes * 60, increment, self._rated.get_active(), variant)
         self._wait_on(stream, _("Waiting for your opponent"))
 
     def _challenge_friend(self, name):
@@ -417,3 +317,13 @@ class PlayPage(Gtk.Stack):
                 game["opponent"], game["days"], game["rated"], game["variant"],
                 game["color"], game["fen"]),
                 lambda _result: self.window.toast(_("Rematch offered.")), failed)
+
+    def _correspondence(self):
+        days = int(self._days.get_value())
+        if days not in (1, 2, 3, 5, 7, 10, 14):
+            days = min((1, 2, 3, 5, 7, 10, 14), key=lambda d: abs(d - days))
+        rated = self._rated.get_active()
+        run_async(lambda: self.window.lichess.seek_correspondence(days, rated),
+                  lambda _result: self.window.toast(
+                      _("Game posted. It appears here when someone joins.")),
+                  lambda error: self.window.toast(str(error)))

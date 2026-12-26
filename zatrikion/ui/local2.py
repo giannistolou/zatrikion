@@ -7,7 +7,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 from ..core import variants
 from ..core.clock import Clock
 from ..i18n import _
-from . import ds, sounds
+from . import ds
 from .game import STATUS, GameView, format_clock
 from .pgnopen import save_pgn
 from .widgets import button, label, page
@@ -63,8 +63,8 @@ class TwoPlayerGame(GameView):
         self._position = variants.start_board(variant)
         self._clock = Clock(*control) if control else None
         self._ended = None  # (winner or None, reason)
-        self._undo = button(_("Take Back"), self._take_back, "pill")
-        again = button(_("New Game"), lambda: ask_two_players(window), "pill")
+        self._undo = button(_("Take back"), self._take_back, "pill")
+        again = button(_("New game"), lambda: ask_two_players(window), "pill")
         export = button(_("Export PGN"), self._export, "pill")
         self.set_actions(self._undo, again, export)
         self._timer = GLib.timeout_add(100, self._tick) if self._clock else None
@@ -153,14 +153,13 @@ class TwoPlayerGame(GameView):
 
     def _finish(self, winner, reason):
         self.over, self._ended = True, (winner, reason)
-        sounds.play("end")
         self._viewing = None
         if self._clock:
             self._clock.stop()
         self.draw()
         title = (_("Draw") if winner is None else _("White wins")
                  if winner else _("Black wins"))
-        close = button(_("Look at the Board"), self.overlay.hide_card, "pill", "flat")
+        close = button(_("Look at the board"), self.overlay.hide_card, "pill", "flat")
         self.overlay.show(title, reason, [close], winner is not None)
         self.status.set_label(f"{title}. {reason}")
 
@@ -189,7 +188,7 @@ class ClockPage:
         self._faces = {}
         for color in (chess.WHITE, chess.BLACK):
             who, time = label("", xalign=0.5), label("", "face-time", xalign=0.5)
-            face = Gtk.Button(css_classes=["card", "clockface"], child=ds.box(
+            face = Gtk.Button(css_classes=["clockface"], child=ds.box(
                 who, time, gap=ds.S2, valign=Gtk.Align.CENTER))
             face.connect("clicked", lambda _b, c=color: self._clicked(c))
             faces.append(face)
@@ -198,7 +197,7 @@ class ClockPage:
         self._pause_button = button(_("Pause"), self._toggle_pause, "pill")
         buttons = ds.box(self._pause_button, button(_("Reset"), self._reset, "pill"),
                          horizontal=True, gap=ds.S3, halign=Gtk.Align.CENTER)
-        hint = label(_("Press Space or your side when you have moved."), "dimmed",
+        hint = label(_("Press Space or your side when you have moved."), "dim",
                      xalign=0.5)
         content = ds.pad(ds.box(faces, hint, buttons, gap=ds.S4, focusable=True), ds.S5)
         keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)

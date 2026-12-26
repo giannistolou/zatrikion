@@ -1,12 +1,6 @@
 export const copy = {
   en: {
-    overview: 'Overview', sections: 'Sections', menu: 'Menu', project: 'Project', report: 'Report a problem', issues: 'GitHub issues',
-    showcaseShort: 'Short videos of each part.', screenshots: 'Screenshots', previous: 'Previous screenshot', next: 'Next screenshot',
-    slides: [
-      ['Game review', 'A game review with the board, the evaluation graph and the list of moves'],
-      ['Play', 'The Play page, with your rating and the ways to play'],
-      ['Stats', 'Stats with progress, score and results by color'],
-      ['Games', 'The list of your games'] ],
+    tour: 'A short tour of Zatrikion: the games list, a game review and the stats', playTour: 'Play the tour', pauseTour: 'Pause the tour',
     version: 'Latest version:', allReleases: 'All releases on GitHub',
     showcase: 'Showcase', allApp: 'See the whole app', showcaseTitle: 'See the whole app',
     showcaseLead: 'Short videos of each part of Zatrikion, recorded from the app with made-up players and games.',
@@ -23,16 +17,17 @@ export const copy = {
     download: 'Download', cta: 'Download for Linux', code: 'View the code',
     title: 'Play, then see where it went wrong.',
     lead: 'A chess app for Linux. Play on Lichess, solve puzzles and review your games with Stockfish on your own computer.',
+    alt: ['A game review with the board, the evaluation graph and the list of moves', 'The home screen of Zatrikion'],
     featuresTitle: 'From the game to the lesson',
     groups: [
       { title: 'Understand your games', intro: 'Stockfish looks at every move, on your computer.', items: [
-        ['Game review', 'Best moves, mistakes, blunders and why.'],
-        ['Try another move', 'Play your own idea and watch the evaluation change.'],
-        ['Stats and practice', 'See patterns and practise positions from your own mistakes.'] ] },
+        ['search', 'Game review', 'Best moves, mistakes, blunders and why.'],
+        ['retry', 'Try another move', 'Play your own idea and watch the evaluation change.'],
+        ['chart', 'Stats and practice', 'See patterns and practise positions from your own mistakes.'] ] },
       { title: 'Play and train', intro: 'One place for your next game and your past ones.', items: [
-        ['Play on Lichess or offline', 'Rapid and slower games, or a game against Stockfish.'],
-        ['Lichess puzzles', 'Sign in and keep solving.'],
-        ['Bring your games', 'Import from Lichess and Chess.com.'] ] },
+        ['play', 'Play on Lichess or offline', 'Rapid and slower games, or a game against Stockfish.'],
+        ['puzzle', 'Lichess puzzles', 'Sign in and keep solving.'],
+        ['import', 'Bring your games', 'Import from Lichess and Chess.com.'] ] },
     ],
     privacyTitle: 'Your games stay with you',
     privacy: [
@@ -55,13 +50,7 @@ export const copy = {
     legal: 'Not affiliated with Lichess or Chess.com.',
   },
   el: {
-    overview: 'Επισκόπηση', sections: 'Ενότητες', menu: 'Μενού', project: 'Έργο', report: 'Αναφορά προβλήματος', issues: 'Issues στο GitHub',
-    showcaseShort: 'Σύντομα βίντεο για κάθε μέρος.', screenshots: 'Στιγμιότυπα', previous: 'Προηγούμενο στιγμιότυπο', next: 'Επόμενο στιγμιότυπο',
-    slides: [
-      ['Ανάλυση παρτίδας', 'Ανάλυση παρτίδας με τη σκακιέρα, το γράφημα αξιολόγησης και τις κινήσεις'],
-      ['Παιχνίδι', 'Η σελίδα παιχνιδιού, με τη βαθμολογία σου και τους τρόπους να παίξεις'],
-      ['Στατιστικά', 'Στατιστικά με την πρόοδο, το σκορ και τα αποτελέσματα ανά χρώμα'],
-      ['Παρτίδες', 'Η λίστα με τις παρτίδες σου'] ],
+    tour: 'Σύντομη περιήγηση στο Zatrikion: η λίστα παρτίδων, η ανάλυση και τα στατιστικά', playTour: 'Αναπαραγωγή', pauseTour: 'Παύση',
     version: 'Τελευταία έκδοση:', allReleases: 'Όλες οι εκδόσεις στο GitHub',
     showcase: 'Περιήγηση', allApp: 'Δες όλη την εφαρμογή', showcaseTitle: 'Δες όλη την εφαρμογή',
     showcaseLead: 'Σύντομα βίντεο για κάθε μέρος του Zatrikion, από την ίδια την εφαρμογή, με φανταστικούς παίκτες και παρτίδες.',
@@ -78,16 +67,17 @@ export const copy = {
     download: 'Λήψη', cta: 'Λήψη για Linux', code: 'Δες τον κώδικα',
     title: 'Παίξε και δες πού χάθηκε η παρτίδα.',
     lead: 'Εφαρμογή σκακιού για Linux. Παίξε στο Lichess, λύσε γρίφους και ανάλυσε τις παρτίδες σου με το Stockfish στον υπολογιστή σου.',
+    alt: ['Ανάλυση παρτίδας με τη σκακιέρα, το γράφημα αξιολόγησης και τις κινήσεις', 'Η αρχική οθόνη του Zatrikion'],
     featuresTitle: 'Από την παρτίδα στο μάθημα',
     groups: [
       { title: 'Κατάλαβε τις παρτίδες σου', intro: 'Το Stockfish εξετάζει κάθε κίνηση, στον υπολογιστή σου.', items: [
-        ['Ανάλυση παρτίδας', 'Καλύτερες κινήσεις, λάθη, σοβαρά σφάλματα και το γιατί.'],
-        ['Δοκίμασε άλλη κίνηση', 'Παίξε τη δική σου ιδέα και δες πώς αλλάζει η αξιολόγηση.'],
-        ['Στατιστικά και εξάσκηση', 'Δες τι επαναλαμβάνεται και εξασκήσου σε θέσεις από τα λάθη σου.'] ] },
+        ['search', 'Ανάλυση παρτίδας', 'Καλύτερες κινήσεις, λάθη, σοβαρά σφάλματα και το γιατί.'],
+        ['retry', 'Δοκίμασε άλλη κίνηση', 'Παίξε τη δική σου ιδέα και δες πώς αλλάζει η αξιολόγηση.'],
+        ['chart', 'Στατιστικά και εξάσκηση', 'Δες τι επαναλαμβάνεται και εξασκήσου σε θέσεις από τα λάθη σου.'] ] },
       { title: 'Παίξε και προπονήσου', intro: 'Η επόμενη παρτίδα και οι παλιές σου, σε ένα μέρος.', items: [
-        ['Στο Lichess ή εκτός σύνδεσης', 'Παρτίδες rapid και πιο αργές, ή με αντίπαλο το Stockfish.'],
-        ['Γρίφοι του Lichess', 'Συνδέσου και συνέχισε να λύνεις.'],
-        ['Φέρε τις παρτίδες σου', 'Εισαγωγή από Lichess και Chess.com.'] ] },
+        ['play', 'Στο Lichess ή εκτός σύνδεσης', 'Παρτίδες rapid και πιο αργές, ή με αντίπαλο το Stockfish.'],
+        ['puzzle', 'Γρίφοι του Lichess', 'Συνδέσου και συνέχισε να λύνεις.'],
+        ['import', 'Φέρε τις παρτίδες σου', 'Εισαγωγή από Lichess και Chess.com.'] ] },
     ],
     privacyTitle: 'Οι παρτίδες σου μένουν σε σένα',
     privacy: [

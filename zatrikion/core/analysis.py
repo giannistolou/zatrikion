@@ -254,8 +254,6 @@ class BatchAnalyzer:
         self._queue, self._working = [], {}  # working: id -> percent
         self._done, self._total, self._alive = 0, 0, 0
         self._error = None
-        self.older = False  # working slowly through the backlog
-        self.failed = set()  # games that could not be read
 
     @property
     def active(self):
@@ -276,18 +274,13 @@ class BatchAnalyzer:
                 return self._working[game_id]
             return "queued" if game_id in self._queue else None
 
-    def add(self, ids, first=False):
-        """Queue more games. Already queued ones are left where they are,
-        unless `first` moves them all to the front."""
+    def add(self, ids):
+        """Queue more games; already queued ones are left where they are."""
         with self._lock:
             known = {*self._queue, *self._working}
             new = [i for i in ids if i not in known]
+            self._queue += new
             self._total += len(new)
-            if first:
-                front = [i for i in ids if i not in self._working]
-                self._queue = front + [i for i in self._queue if i not in front]
-            else:
-                self._queue += new
 
     def known(self):
         """The games queued or being analysed."""
@@ -343,7 +336,6 @@ class BatchAnalyzer:
                                           self._depth, progress, self._stop)
                 except (ValueError, AssertionError):
                     result = None  # unreadable game: skip it, keep the queue going
-                    self.failed.add(game_id)
                 if result:
                     self._store.save_analysis(game_id, result)
                 with self._lock:

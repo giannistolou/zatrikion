@@ -61,7 +61,7 @@ class ResultOverlay(Gtk.Overlay):
                              css_classes=["result-card"])
         self._bear = Gtk.Image(icon_name=APP_ID, pixel_size=96)
         self._title = label("", "title-1", xalign=0.5)
-        self._detail = label("", "dimmed", xalign=0.5, justify=Gtk.Justification.CENTER)
+        self._detail = label("", "dim", xalign=0.5, justify=Gtk.Justification.CENTER)
         self._actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         for widget in (self._bear, self._title, self._detail, self._actions):
             self._card.append(widget)

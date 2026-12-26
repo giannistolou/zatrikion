@@ -16,9 +16,8 @@ class CoachBox(Gtk.Box):
         self._title = title
         self._request = None
         self._button = button(title, self._toggle, "pill")
-        self._text = label("", "card", "padded", selectable=True,
-                           visible=False)
-        self._note = label("", "dimmed", "caption", visible=False)
+        self._text = label("", "feedback", selectable=True, visible=False)
+        self._note = label("", "dim", "caption", visible=False)
         for widget in (self._button, self._text, self._note):
             self.append(widget)
 

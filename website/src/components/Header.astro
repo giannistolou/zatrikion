@@ -5,41 +5,17 @@ const t = copy[lang];
 const home = lang === 'el' ? '/el/' : '/';
 const source = 'https://github.com/giannistolou/zatrikion';
 ---
-<header class="bar">
-  <a class="logo" href={home}><img src="/icon.svg" alt="" width="24" height="24">Zatrikion</a>
-  <nav class="switch" aria-label={t.sections}>
-    <a href={home} data-section="top" aria-current={path === '' ? 'true' : undefined}>{t.overview}</a>
-    <a href={`${home}#features`} data-section="features">{t.nav[0]}</a>
-    <a href={`${home}#download`} data-section="download">{t.download}</a>
-    <a href={`${home}#questions`} data-section="questions">{t.nav[1]}</a>
+<header><div class="wrap">
+  <a class="logo" href={home}><img src="/icon.svg" alt="" width="28" height="28">Zatrikion</a>
+  <nav>
+    <a class="link" href={`${home}#features`}>{t.nav[0]}</a>
+    <a class="link showcase-link" href={`${home}showcase/`} aria-current={path === 'showcase/' ? 'page' : undefined}>{t.showcase}</a>
+    <a class="link" href={`${home}#questions`}>{t.nav[1]}</a>
+    <a class="link" href={source}>{t.nav[2]}</a>
+    <a class="btn strong" style="min-height:40px;padding:0 18px" href={`${home}#download`}>{t.download}</a>
+    <div class="lang" role="group" aria-label="Language / Γλώσσα">
+      <a href={`/el/${path}`} lang="el" aria-current={lang === 'el' ? 'true' : undefined}>ΕΛ</a>
+      <a href={`/${path}`} lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+    </div>
   </nav>
-  <div class="end">
-    <a class="btn" href={`${lang === 'el' ? '' : '/el'}/${path}`} lang={lang === 'el' ? 'en' : 'el'} aria-label={lang === 'el' ? 'English' : 'Ελληνικά'}>{lang === 'el' ? 'EN' : 'ΕΛ'}</a>
-    <details class="menu">
-      <summary class="btn" aria-label={t.menu}><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></summary>
-      <div>
-        <a class="phone" href={`${home}#features`}>{t.nav[0]}</a>
-        <a class="phone" href={`${home}#download`}>{t.download}</a>
-        <a class="phone" href={`${home}#questions`}>{t.nav[1]}</a>
-        <a href={`${home}showcase/`} aria-current={path === 'showcase/' ? 'page' : undefined}>{t.showcase}</a>
-        <a href={source}>{t.nav[2]}</a>
-      </div>
-    </details>
-  </div>
-</header>
-<script>
-  const menu = document.querySelector('.menu');
-  document.addEventListener('click', (e) => { if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu.open = false; });
-  // On the home page, mark the section being read.
-  const links = [...document.querySelectorAll('.switch a')];
-  if (document.getElementById('features')) {
-    const mark = () => {
-      const passed = links.filter((a) => document.getElementById(a.dataset.section)?.getBoundingClientRect().top < 120);
-      const current = passed.at(-1) ?? links[0];
-      links.forEach((a) => (a === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
-    };
-    addEventListener('scroll', mark, { passive: true });
-    mark();
-  }
-</script>
+</div></header>

@@ -23,7 +23,7 @@ class WelcomePage:
                          else _("Your chess accounts"), "title-1",
                          justify=Gtk.Justification.CENTER, xalign=0.5))
         box.append(label(_("Add one username or both. Your finished games are public, "
-                           "so no password is needed."), "dimmed",
+                           "so no password is needed."), "dim",
                          justify=Gtk.Justification.CENTER, xalign=0.5))
         group = Adw.PreferencesGroup()
         self.rows = {}
@@ -34,13 +34,13 @@ class WelcomePage:
             group.add(row)
             self.rows[key] = row
         box.append(group)
-        self._error = label("", "card", "padded", "bad", visible=False)
+        self._error = label("", "feedback", "bad", visible=False)
         box.append(self._error)
-        self._submit = button(_("Import My Games"), self.submit, "pill",
+        self._submit = button(_("Import my games"), self.submit, "pill",
                               "suggested-action")
         box.append(self._submit)
         if first:
-            box.append(button(_("Skip for Now"), self._skip, "flat", "pill"))
+            box.append(button(_("Skip for now"), self._skip, "flat", "pill"))
 
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar(show_title=False))
@@ -63,7 +63,7 @@ class WelcomePage:
 
     def _fail(self, text, rows=()):
         self._submit.set_sensitive(True)
-        self._submit.set_label(_("Import My Games"))
+        self._submit.set_label(_("Import my games"))
         self._error.set_label(text)
         self._error.set_visible(True)
         for row in rows:

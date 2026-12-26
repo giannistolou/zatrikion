@@ -27,7 +27,7 @@ class StatsPage(Gtk.Stack):
         self._request = 0
         self.add_named(ds.empty_state(
             _("No games yet"), _("Import your games to see your stats."),
-            button(_("Go to Games"), lambda: window.show_tab("games"), "pill",
+            button(_("Go to games"), lambda: window.show_tab("games"), "pill",
                    "suggested-action")), "empty")
 
         self.scroller = ds.column()
@@ -41,7 +41,7 @@ class StatsPage(Gtk.Stack):
             _("Correspondence"), _("Daily"), _("Against Stockfish")])
         self._source = self._dropdown(filters, _("Site"),
                                       [_("Both sites"), "Lichess", "Chess.com"])
-        self._preparing = ds.box(gap=ds.S2, css_classes=["card", "padded"], visible=False)
+        self._preparing = ds.box(gap=ds.S2, css_classes=["tile"], visible=False)
         self._preparing_text = label("")
         self._preparing_bar = Gtk.ProgressBar()
         self._preparing_button = button("", self._toggle_preparing, "pill",
@@ -175,7 +175,7 @@ class StatsPage(Gtk.Stack):
             grid.attach(name, 0, row, 1, 1)
             grid.attach(bar, 1, row, 1, 1)
             grid.attach(percent, 2, row, 1, 1)
-        return ds.box(label(title, "dimmed"), grid, gap=ds.S2, css_classes=["card", "padded"])
+        return ds.box(label(title, "dim"), grid, gap=ds.S2, css_classes=["tile"])
 
     def _card(self, group, *children):
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["card"])
@@ -208,7 +208,7 @@ class StatsPage(Gtk.Stack):
                  "worse": _("You have slipped lately"),
                  "steady": _("You are holding steady"),
                  "unknown": _("Not enough games to tell yet")}[data["verdict"]]
-        card = ds.box(label(title, "title-1"), gap=ds.S2, css_classes=["card", "padded"])
+        card = ds.box(label(title, "title-1"), gap=ds.S2, css_classes=["hero"])
         for signal in data["signals"]:
             change, games = signal["change"], signal["games"]
             if signal["kind"] == "rating":
@@ -243,10 +243,10 @@ class StatsPage(Gtk.Stack):
                     score = _("{score}% score in {games} games").format(
                         score=opening["score"], games=opening["games"])
                     tiles.append(ds.box(
-                        label(title, "dimmed", "caption"),
+                        label(title, "dim", "caption"),
                         label(opening["name"], "title-4"),
                         label(score, "heading", tone),
-                        gap=ds.S1, css_classes=["card", "padded"]))
+                        gap=ds.S1, css_classes=["tile"]))
                 rows.append(tiles)
             for title, counts in moves:
                 rows.append(self._move_shares(title, counts))
@@ -265,17 +265,17 @@ class StatsPage(Gtk.Stack):
         while child := self._overview.get_first_child():
             self._overview.remove(child)
         if not data["games"]:
-            self._overview.append(label(_("No games match these filters."), "dimmed"))
+            self._overview.append(label(_("No games match these filters."), "dim"))
             return
 
         self._show_progress(data["progress"])
-        tiles = ds.row()
+        tiles = ds.box(horizontal=True, gap=ds.S3, homogeneous=True)
         for value, caption in ((str(data["games"]), _("games")),
                                (f"{data['score']}%", _("score")),
                                (str(data["analysed"]), _("analyzed"))):
-            tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["card", "padded"])
+            tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["tile"])
             tile.append(label(value, "title-1", xalign=0.5))
-            tile.append(label(caption, "dimmed", xalign=0.5))
+            tile.append(label(caption, "dim", xalign=0.5))
             tiles.append(tile)
         self._overview.append(tiles)
 

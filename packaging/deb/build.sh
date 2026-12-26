@@ -19,7 +19,7 @@ cat > "$root/DEBIAN/control" <<EOF
 Package: zatrikion
 Version: $version
 Architecture: all
-Maintainer: Zatrikion <zatrikion@brownbear.gr>
+Maintainer: Zatrikion <https://github.com/giannistolou/zatrikion/issues>
 Section: games
 Priority: optional
 Homepage: https://github.com/giannistolou/zatrikion

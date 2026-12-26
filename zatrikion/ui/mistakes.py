@@ -44,7 +44,7 @@ class MistakesView(Gtk.Box):
         _clear(self._content)
 
         if not stats["games"]:
-            self.append(label(_("Analyze some games to see your mistakes."), "dimmed"))
+            self.append(label(_("Analyze some games to see your mistakes."), "dim"))
             return
 
         kinds = Adw.PreferencesGroup(title=_("What goes wrong"))
@@ -79,12 +79,12 @@ class MistakesView(Gtk.Box):
 
         if self.window.coach_tool():
             advice = Adw.PreferencesGroup(title=_("Coach"))
-            advice.add(CoachBox(self.window, _("Get Advice"),
+            advice.add(CoachBox(self.window, _("Get advice"),
                                 lambda: coach.summary_prompt(stats)))
             self.append(advice)
 
         missed = Adw.PreferencesGroup(
-            title=_("Positions to practice"),
+            title=_("Positions to practise"),
             description=_("Your most costly moves. Find the better one."))
         for index, mistake in enumerate(stats["mistakes"][:LIMIT]):
             date = datetime.date.fromtimestamp(mistake["date"] / 1000).strftime("%x")
@@ -111,14 +111,14 @@ class PracticePage:
         column = BoardColumn(board=self.board)
         panel = ds.box(gap=ds.S3)
         self._heading = label("", "title-2")
-        self._info = label("", "dimmed")
-        self._feedback = label("", "card", "padded")
-        self._coach = CoachBox(window, _("Explain This Mistake"),
+        self._info = label("", "dim")
+        self._feedback = label("", "feedback")
+        self._coach = CoachBox(window, _("Explain this mistake"),
                                lambda: coach.mistake_prompt(self.mistake))
         for widget in (self._heading, self._info, self._feedback,
-                       button(_("Show Better Move"), self._reveal, "pill"),
-                       button(_("Next Position"), self._next, "pill", "suggested-action"),
-                       button(_("Open the Game"), self._open, "pill"), self._coach):
+                       button(_("Show better move"), self._reveal, "pill"),
+                       button(_("Next position"), self._next, "pill", "suggested-action"),
+                       button(_("Open the game"), self._open, "pill"), self._coach):
             panel.append(widget)
         self._coach.set_visible(bool(window.coach_tool()))
         self.page = page(_("Practice"), Split(column, panel))
@@ -145,7 +145,7 @@ class PracticePage:
 
     def _say(self, text, tone=None):
         self._feedback.set_label(text)
-        self._feedback.set_css_classes(["card", "padded"] + ([tone] if tone else []))
+        self._feedback.set_css_classes(["feedback"] + ([tone] if tone else []))
 
     def _move(self, move):
         after = self.position.copy()

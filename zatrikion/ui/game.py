@@ -12,7 +12,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from ..core import localplay, variants
 from ..core.analysis import open_engine
 from ..i18n import _
-from . import ds, sounds
+from . import ds
 from .board import Board
 from .celebrate import ResultOverlay
 from .chat import Chat
@@ -55,19 +55,19 @@ class GameView:
         column = BoardColumn((self.cards[0],), self.overlay, (self.cards[1],))
 
         panel = ds.box(gap=ds.S3)
-        self.status = label("", "card", "padded")
+        self.status = label("", "feedback")
         panel.append(self.status)
-        self._offer = ds.box(gap=ds.S2, visible=False, css_classes=["card", "padded"])
+        self._offer = ds.box(gap=ds.S2, visible=False, css_classes=["tile"])
         panel.append(self._offer)
         self.moves = MoveList(self._view)
         self.panel = panel
-        panel.append(ds.box(self.moves, css_classes=["card", "padded"], vexpand=True))
+        panel.append(ds.box(self.moves, css_classes=["tile"], vexpand=True))
         steps = ds.box(horizontal=True, gap=ds.S2, halign=Gtk.Align.CENTER)
         for icon, text, delta in (
-                ("go-first-symbolic", _("First move"), -10000),
-                ("go-previous-symbolic", _("Previous move"), -1),
-                ("go-next-symbolic", _("Next move"), 1),
-                ("go-last-symbolic", _("Back to the Game"), 10000)):
+                ("chevron-first", _("First move"), -10000),
+                ("chevron-left", _("Previous move"), -1),
+                ("chevron-right", _("Next move"), 1),
+                ("chevron-last", _("Back to the game"), 10000)):
             steps.append(icon_button(icon, text, lambda d=delta: self._step(d)))
         panel.append(steps)
         self.actions = ds.box(gap=ds.S2)
@@ -126,7 +126,7 @@ class GameView:
             previous = position.copy()
             move = previous.pop()
             colour = _("White") if previous.turn else _("Black")
-            who += " " + _("{color} played {move}.").format(color=colour,
+            who += " " + _("{colour} played {move}.").format(colour=colour,
                                                              move=previous.san(move))
         return who
 
@@ -138,7 +138,7 @@ class GameView:
 
     def celebrate(self, won, drawn, reason, actions):
         title = _("You won!") if won else _("Draw") if drawn else _("You lost")
-        close = button(_("Look at the Board"), self.overlay.hide_card, "pill", "flat")
+        close = button(_("Look at the board"), self.overlay.hide_card, "pill", "flat")
         self.overlay.show(title, reason, [*actions, close], won)
         self.status.set_label(f"{title} {reason}".strip())
         if not self.window.is_active():  # tell someone who is in another window
@@ -149,7 +149,7 @@ class GameView:
     def confirm_resign(self, resign):
         dialog = Adw.AlertDialog(heading=_("Resign this game?"),
                                  body=_("Your opponent wins."))
-        dialog.add_response("cancel", _("Keep Playing"))
+        dialog.add_response("cancel", _("Keep playing"))
         dialog.add_response("resign", _("Resign"))
         dialog.set_response_appearance("resign", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.connect("response", lambda _d, r: r == "resign" and resign())
@@ -178,14 +178,14 @@ class LiveGame(GameView):
         answers.append(button(_("Accept"), lambda: self._answer(True), "suggested-action"))
         answers.append(button(_("Decline"), lambda: self._answer(False)))
         self._offer.append(answers)
-        self._draw_button = button(_("Offer Draw"), self._offer_draw, "pill")
-        self._abort_button = button(_("Abort Game"), self._abort, "pill")
-        self._claim_button = button(_("Claim Victory"), self._claim, "pill", visible=False)
+        self._draw_button = button(_("Offer draw"), self._offer_draw, "pill")
+        self._abort_button = button(_("Abort game"), self._abort, "pill")
+        self._claim_button = button(_("Claim victory"), self._claim, "pill", visible=False)
         self._resign_button = button(
             _("Resign"), lambda: self.confirm_resign(
                 lambda: self._send(lambda: window.lichess.resign(game_id))),
             "pill", "destructive-action")
-        self._review_button = button(_("Analyze This Game"), self._review, "pill",
+        self._review_button = button(_("Analyze this game"), self._review, "pill",
                                      "suggested-action", visible=False)
         self._rematch_button = button(_("Rematch"), self._rematch, "pill", visible=False)
         self.set_actions(self._claim_button, self._draw_button, self._abort_button,
@@ -336,12 +336,11 @@ class LiveGame(GameView):
         if state.get("status") in ("aborted", "noStart") or not self._seen_running:
             self.status.set_label(reason)
             return
-        sounds.play("end")
         self._rematch_button.set_visible(True)
         actions = [button(_("Rematch"), self._rematch, "pill", "suggested-action")]
         if variants.plays_like_chess(self._variant()):
-            actions.append(button(_("Analyze This Game"), self._review, "pill"))
-        actions.append(button(_("New Game"), lambda: self.window.show_tab("play"), "pill"))
+            actions.append(button(_("Analyze this game"), self._review, "pill"))
+        actions.append(button(_("New game"), lambda: self.window.show_tab("play"), "pill"))
         self.celebrate(won, not winner, reason, actions)
 
     def _tick(self):
@@ -418,7 +417,7 @@ class LocalGame(GameView):
         self.cards[0].set_player(_("Stockfish, level {level}").format(level=level),
                                  None, not color)
         self.cards[1].set_player(window.settings["lichess_user"] or _("You"), None, color)
-        self._undo = button(_("Take Back"), self._take_back, "pill")
+        self._undo = button(_("Take back"), self._take_back, "pill")
         self._resign = button(_("Resign"), lambda: self.confirm_resign(
             lambda: self._finish(resigned=True)), "pill", "destructive-action")
         self.set_actions(self._undo, self._resign)
@@ -480,7 +479,6 @@ class LocalGame(GameView):
     def _finish(self, resigned=False):
         self._turn += 1
         self.over = True
-        sounds.play("end")
         self._viewing = None
         outcome = self._position.outcome(claim_draw=True)
         if resigned:
@@ -493,13 +491,13 @@ class LocalGame(GameView):
                       else _("Drawn position"))
         self.draw()
         self._save(winner)
-        review = button(_("Analyze This Game"),
+        review = button(_("Analyze this game"),
                         lambda: self.window.open_review(self._saved), "pill",
                         "suggested-action")
-        again = button(_("New Game"), lambda: self.window.show_tab("play"), "pill")
+        again = button(_("New game"), lambda: self.window.show_tab("play"), "pill")
         self.set_actions(review, again)
         self.celebrate(winner == self.color, winner is None, reason,
-                       [button(_("Analyze This Game"),
+                       [button(_("Analyze this game"),
                                lambda: self.window.open_review(self._saved), "pill",
                                "suggested-action")])
 

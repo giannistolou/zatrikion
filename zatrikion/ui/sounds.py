@@ -1,4 +1,4 @@
-"""Short sounds for moves and for the start and end of a game. Silent when GTK has no way to play audio."""
+"""Short sounds for moves. Silent when GTK has no way to play audio."""
 
 import os
 

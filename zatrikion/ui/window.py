@@ -2,7 +2,7 @@
 
 import threading
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 from .. import APP_ID, APP_NAME
 from ..core import coach, importer, oauth, pgn
@@ -40,7 +40,6 @@ class Window(Adw.ApplicationWindow):
         self._signing_in = None
         self.analyzer = None
         self._auto_stopped = False
-        self._unreadable = set()  # games analysis gave up on
 
         self._toasts = Adw.ToastOverlay()
         self._navigation = Adw.NavigationView()
@@ -63,14 +62,10 @@ class Window(Adw.ApplicationWindow):
         header = Adw.HeaderBar()
         switcher = Adw.InlineViewSwitcher(stack=stack)
         header.set_title_widget(switcher)
-        # Narrow windows show the current view's name, with the tabs at the bottom.
-        heading = Adw.WindowTitle()
-
-        def name_view(*_args):
-            heading.set_title(stack.get_page(stack.get_visible_child()).get_title())
-
-        stack.connect("notify::visible-child", name_view)
-        name_view()
+        wordmark = ds.box(Gtk.Image(icon_name=APP_ID, pixel_size=28),
+                          Gtk.Label(label=APP_NAME, css_classes=["wordmark"]),
+                          horizontal=True, gap=ds.S2, margin_start=ds.S2)
+        header.pack_start(wordmark)
         menu = Gio.Menu()
         account = Gio.Menu()
         account.append(_("Sign In to Lichess"), "win.sign-in")
@@ -82,9 +77,8 @@ class Window(Adw.ApplicationWindow):
         general.append(_("Keyboard Shortcuts"), "win.shortcuts")
         general.append(_("About Zatrikion"), "app.about")
         menu.append_section(None, general)
-        more = Gtk.MenuButton(menu_model=menu, primary=True,
-                              icon_name="open-menu-symbolic",
-                              tooltip_text=_("Main menu"))
+        more = Gtk.MenuButton(menu_model=menu, primary=True, css_classes=["flat"],
+                              child=ds.Icon("menu", 20), tooltip_text=_("Main menu"))
         more.update_property([Gtk.AccessibleProperty.LABEL], [_("Main menu")])
         header.pack_end(more)
         view = Adw.ToolbarView(content=stack)
@@ -94,14 +88,18 @@ class Window(Adw.ApplicationWindow):
         view.add_top_bar(self._offline)
         bottom = ds.pad(Adw.InlineViewSwitcher(stack=stack, halign=Gtk.Align.CENTER,
                                                can_shrink=True,
-                                               homogeneous=False,
                                                css_classes=["bottom-tabs"]), ds.S2)
         bottom.set_visible(False)
         view.add_bottom_bar(bottom)
         self._navigation.add(Adw.NavigationPage(title=APP_NAME, child=view, tag="main"))
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
-        narrow.add_setter(header, "title-widget", heading)
+        narrow.add_setter(header, "title-widget", GObject.Value(Gtk.Widget, None))
         narrow.add_setter(bottom, "visible", True)
+        narrow.add_setter(header, "show-title", False)  # the wordmark names the app
+        narrow.add_setter(wordmark, "visible", True)
+        medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 900sp"))
+        medium.add_setter(wordmark, "visible", False)
+        self.add_breakpoint(medium)
         self.add_breakpoint(narrow)
 
         for name, handler in (("sign-in", self.sign_in), ("sign-out", self.sign_out),
@@ -135,12 +133,10 @@ class Window(Adw.ApplicationWindow):
         path = self.engine_path()
         if path and self.engine_allowed():
             key = ("local", GLib.get_monotonic_time())
-            sounds.play("start")
             self._push(key, lambda: LocalGame(self, level, color, path))
 
     def open_two_players(self, variant, control, flip):
         key = ("two", GLib.get_monotonic_time())
-        sounds.play("start")
         self._push(key, lambda: TwoPlayerGame(self, variant, control, flip))
 
     def open_clock(self):
@@ -172,7 +168,6 @@ class Window(Adw.ApplicationWindow):
         if self._events:
             self._events.close()
         self.play.cancel_pending()
-        self._auto_stopped = True
         if self.analyzer:
             self.analyzer.stop()
         self.library.close()
@@ -264,10 +259,7 @@ class Window(Adw.ApplicationWindow):
         game_id = game.get("gameId") or game.get("id")
         if kind == "gameStart":
             if game.get("compat", {}).get("board") is False:
-                # Too fast to play here, but no engine help while it runs.
-                if game.get("speed") != "correspondence":
-                    self._browser_game(game_id)
-                return
+                return  # too fast for third-party apps
             realtime = game.get("speed") != "correspondence"
             opponent = game.get("opponent", {}).get("username", _("Opponent"))
             self.play.add_game(game_id, opponent, game.get("isMyTurn"))
@@ -276,23 +268,12 @@ class Window(Adw.ApplicationWindow):
                 self.live_games.add(game_id)
                 self._pause_engine()
                 if new:
-                    if not game.get("hasMoved"):  # not one already under way
-                        sounds.play("start")
                     self.play.game_started()
                     self.open_game(game_id)
         elif kind == "gameFinish":
             self.game_finished(game_id)
         elif kind == "challenge":
             self._incoming(event["challenge"])
-
-    def _browser_game(self, game_id):
-        """A game being played on lichess.org."""
-        if game_id in self.live_games:
-            return
-        self.live_games.add(game_id)
-        self._pause_engine()
-        self.play.cancel_pending()
-        self._navigation.pop_to_tag("main")  # closes any open analysis
 
     def _incoming(self, challenge):
         challenger = challenge.get("challenger", {})
@@ -323,15 +304,10 @@ class Window(Adw.ApplicationWindow):
 
     # Background analysis
 
-    def analyzing(self):
-        """The running batch, or None."""
-        batch = self.analyzer
-        return batch if batch and batch.active and not batch.stopped else None
-
-    def analyze(self, ids, workers, first=False):
+    def analyze(self, ids, workers):
         """Queue games, starting the engines if they are idle."""
-        if self.analyzing():
-            self.analyzer.add(ids, first)
+        if self.analyzer and self.analyzer.active and not self.analyzer.stopped:
+            self.analyzer.add(ids)
         else:
             path = self.engine_path()
             if not path or not ids:
@@ -348,29 +324,12 @@ class Window(Adw.ApplicationWindow):
         self.library.refresh_rows()
 
     def auto_analyze(self):
-        """Quietly review the newest games, on half the chosen engines, then
-        the older ones on a single engine."""
-        if not (self.settings["auto_analyze"] and not self._auto_stopped
+        """Quietly review the newest games, on half the chosen engines."""
+        if (self.settings["auto_analyze"] and not self._auto_stopped
                 and find_engine(self.settings["engine_path"])):
-            return
-        ids = [i for i in self.store.recent_pending(self.settings["auto_count"])
-               if i not in self._unreadable]
-        if ids:  # new games go ahead of the backlog
-            self.analyze(ids, max(1, self.settings["workers"] // 2), first=True)
-        elif self.settings["analyze_older"] and not self.analyzing():
-            ids = [i for i in self.store.pending() if i not in self._unreadable]
+            ids = self.store.recent_pending(self.settings["auto_count"])
             if ids:
-                self.analyze(ids, 1)
-                if self.analyzer:
-                    self.analyzer.older = True
-                    self.library.show_progress()
-
-    def stop_older(self):
-        """Stop the slow pass over old games, and only that."""
-        if self.analyzing() and self.analyzer.older:
-            self.analyzer.stop()
-            self.library.show_progress()
-            self.library.refresh_rows()
+                self.analyze(ids, max(1, self.settings["workers"] // 2))
 
     def stop_analysis(self):
         self._auto_stopped = True  # stays stopped until asked again
@@ -385,16 +344,12 @@ class Window(Adw.ApplicationWindow):
             review.refresh()
 
     def _analysis_finished(self, error):
-        if self.analyzer:
-            self._unreadable |= self.analyzer.failed
         self.library.show_progress()
         self.library.refresh_rows()
         if self.stats.get_mapped():
             self.stats.reload()
         if error:
             self.toast(error)
-        elif not self.analyzing():
-            self.auto_analyze()  # on to the older games
 
     def engine_allowed(self):
         if self.live_games:
@@ -513,7 +468,7 @@ class Window(Adw.ApplicationWindow):
 
         chat.connect("notify::active", chat_switched)
         looks.add(chat)
-        sound = Adw.SwitchRow(title=_("Sounds"), active=self.settings["sounds"])
+        sound = Adw.SwitchRow(title=_("Move sounds"), active=self.settings["sounds"])
 
         def sound_switched(row, _param):
             self.settings["sounds"] = sounds.enabled = row.get_active()
@@ -543,20 +498,6 @@ class Window(Adw.ApplicationWindow):
 
         auto.connect("notify::active", switched)
         engine.add(auto)
-        older = Adw.SwitchRow(title=_("Then analyze older games"),
-                              subtitle=_("One at a time, while the app is open"),
-                              active=self.settings["analyze_older"])
-
-        def older_switched(row, _param):
-            self.settings["analyze_older"] = row.get_active()
-            if row.get_active():
-                self._auto_stopped = False
-                self.auto_analyze()
-            else:
-                self.stop_older()
-
-        older.connect("notify::active", older_switched)
-        engine.add(older)
         for key, title, low, high in (("auto_count", _("Recent games to analyze"), 10, 500),
                                       ("depth", _("Depth"), 8, 24),
                                       ("workers", _("Games at a time"), 1, 32)):

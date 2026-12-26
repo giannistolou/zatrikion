@@ -68,18 +68,18 @@ class Captured(Gtk.DrawingArea):
 
 class PlayerCard(Gtk.Box):
     def __init__(self):
-        super().__init__(spacing=12, css_classes=["card", "player"])
+        super().__init__(spacing=12, css_classes=["player"])
         self._avatar = Adw.Avatar(size=40, show_initials=True)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True,
                        valign=Gtk.Align.CENTER)
-        self._name = Gtk.Label(xalign=0, ellipsize=3, css_classes=["heading"])
-        self._meta = Gtk.Label(xalign=0, ellipsize=3, css_classes=["dimmed", "caption"])
+        self._name = Gtk.Label(xalign=0, ellipsize=3, css_classes=["player-name"])
+        self._meta = Gtk.Label(xalign=0, ellipsize=3, css_classes=["dim", "caption"])
         taken = Gtk.Box(spacing=8)
         self._taken = Captured()
-        self._lead = Gtk.Label(css_classes=["caption", "dimmed"])
+        self._lead = Gtk.Label(css_classes=["caption", "dim"])
         taken.append(self._taken)
         taken.append(self._lead)
-        self._rating = Gtk.Label(css_classes=["numeric", "dimmed"], valign=Gtk.Align.CENTER,
+        self._rating = Gtk.Label(css_classes=["rating"], valign=Gtk.Align.CENTER,
                                  visible=False)
         heading = Gtk.Box(spacing=8)
         heading.append(self._name)
@@ -88,8 +88,7 @@ class PlayerCard(Gtk.Box):
         self._pocket = Gtk.Box(spacing=4, visible=False)
         for widget in (heading, self._meta, taken, self._pocket):
             text.append(widget)
-        self.clock = Gtk.Label(css_classes=["title-2", "numeric", "clock"],
-                               valign=Gtk.Align.CENTER,
+        self.clock = Gtk.Label(css_classes=["clock"], valign=Gtk.Align.CENTER,
                                visible=False)
         for widget in (self._avatar, text, self.clock):
             self.append(widget)
@@ -162,7 +161,7 @@ class MoveList(Gtk.ScrolledWindow):
             move.set_child(content)
             row, column = divmod(index, 2)
             if column == 0:
-                self._grid.attach(label(f"{row + 1}.", "dimmed", wrap=False), 0, row, 1, 1)
+                self._grid.attach(label(f"{row + 1}.", "dim", wrap=False), 0, row, 1, 1)
             self._grid.attach(move, column + 1, row, 1, 1)
             self._buttons.append(move)
         self.mark(current)

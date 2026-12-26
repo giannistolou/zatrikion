@@ -5,7 +5,7 @@ import chess.svg
 import gi
 
 gi.require_version("Rsvg", "2.0")
-from gi.repository import Adw, Gdk, Gtk, Pango, PangoCairo, Rsvg
+from gi.repository import Adw, Gdk, Gtk, Rsvg
 
 from ..core.sound import sound_for
 from ..i18n import _
@@ -148,14 +148,15 @@ class Board(Gtk.DrawingArea):
 
     def _draw(self, _area, context, width, height):
         left, top, side = self._layout()
+        colours = style.palette()
         size = side * 8
         frame = (min(width, height) - size) / 2
         context.save()
         context.set_source_rgb(*style.rgb(FRAME))
         rounded(context, left - frame, top - frame, size + 2 * frame,
-                size + 2 * frame, 12)
+                size + 2 * frame, ds.M + 4)
         context.fill()
-        rounded(context, left, top, size, size, 6)
+        rounded(context, left, top, size, size, ds.S)
         context.clip()
         checked = (self.board.king(self.board.turn) if self.board.is_check() else None)
         for square in chess.SQUARES:
@@ -216,7 +217,7 @@ class Board(Gtk.DrawingArea):
             self._draw_arrow(context, self.arrow, side)
         if self.has_focus() and self.get_root().get_focus_visible():
             x, y = self._origin(self._cursor)
-            context.set_source_rgb(*style.accent())
+            context.set_source_rgb(*style.rgb(colours["focus"]))
             context.set_line_width(4)
             context.rectangle(x + 2, y + 2, side - 4, side - 4)
             context.stroke()
@@ -240,19 +241,17 @@ class Board(Gtk.DrawingArea):
         context.arc(cx, cy, radius, 0, 6.2832)
         context.set_source_rgb(*style.rgb(colour))
         context.fill()
-        # Pango, not Cairo's own text: it finds a font that has ★, ✓ and ✗.
-        layout = self.create_pango_layout(text)
-        font = Pango.FontDescription("Sans Bold")
-        font.set_absolute_size(radius * 1.2 * Pango.SCALE)
-        layout.set_font_description(font)
-        ink, _logical = layout.get_pixel_extents()
-        context.move_to(cx - ink.width / 2 - ink.x, cy - ink.height / 2 - ink.y)
+        context.select_font_face("Commissioner", 0, 1)
+        context.set_font_size(radius * 1.2)
+        extents = context.text_extents(text)
+        context.move_to(cx - extents.width / 2 - extents.x_bearing,
+                        cy - extents.height / 2 - extents.y_bearing)
         context.set_source_rgb(1, 1, 1)
-        PangoCairo.show_layout(context, layout)
+        context.show_text(text)
 
     def _draw_coordinates(self, context, square, x, y, side, light):
         context.set_source_rgb(*style.rgb(DARK_SQUARE if light else LIGHT_SQUARE))
-        context.select_font_face("sans-serif", 0, 1)
+        context.select_font_face("Commissioner", 0, 1)
         context.set_font_size(max(9, min(12, side * 0.15)))
         bottom_rank, left_file = ((0, 0) if self.orientation == chess.WHITE else (7, 7))
         if chess.square_rank(square) == bottom_rank:

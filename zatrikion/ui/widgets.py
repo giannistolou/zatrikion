@@ -76,7 +76,8 @@ class Stage(Gtk.Widget):
         super().__init__(hexpand=True, vexpand=True)
         self._column, self._panel, self._panel_width = board_column, panel, panel_width
         self._scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                            child=ds.pad(panel, ds.S5))
+                                            child=ds.pad(panel, ds.S5),
+                                            css_classes=["panel"])
         self._narrow = False
         board_column.set_parent(self)
         self._scroller.set_parent(self)
@@ -90,9 +91,10 @@ class Stage(Gtk.Widget):
         if orientation == Gtk.Orientation.HORIZONTAL:
             return 320, 1000, -1, -1
         if 0 < for_size < BREAK:
-            inner = for_size - 2 * ds.S3
+            inner = for_size - 2 * self.PADDING
             total = (self._column.height_for(inner) + self.GAP
-                     + _height(self._panel, inner) + 2 * ds.S3)
+                     + _height(self._panel, inner - 2 * ds.S5) + 2 * ds.S5
+                     + 2 * self.PADDING)
             return total, total, -1, -1
         return 360, 600, -1, -1
 
@@ -103,10 +105,7 @@ class Stage(Gtk.Widget):
             self._narrow = narrow
             self._scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER
                                       if narrow else Gtk.PolicyType.AUTOMATIC)
-            # A narrow window has no room for margins inside margins.
-            ds.pad(self._scroller.get_child().get_child(), 0 if narrow else ds.S5)
         if narrow:
-            pad = ds.S3
             inner = width - 2 * pad
             high = self._column.height_for(inner)
             self._column.size_allocate(_area(pad, pad, inner, high), -1)
@@ -114,17 +113,14 @@ class Stage(Gtk.Widget):
             self._scroller.size_allocate(_area(pad, below, inner,
                                                max(0, height - below - pad)), -1)
             return
-        # Wider than usual when large text or long words need it.
-        side = max(self._panel_width,
-                   self._scroller.measure(Gtk.Orientation.HORIZONTAL, -1)[0])
-        room = width - 2 * pad - self.GAP - side
+        room = width - 2 * pad - self.GAP - self._panel_width
         row = self._column.width_for(room, height - 2 * pad)
         high = min(height - 2 * pad, self._column.height_for(row))
-        left = (width - row - self.GAP - side) / 2
+        left = (width - row - self.GAP - self._panel_width) / 2
         top = (height - high) / 2
         self._column.size_allocate(_area(left, top, row, high), -1)
         self._scroller.size_allocate(_area(left + row + self.GAP, top,
-                                           side, high), -1)
+                                           self._panel_width, high), -1)
 
 
 class Split(Gtk.ScrolledWindow):
@@ -153,10 +149,10 @@ def button(label, handler, *classes, **properties):
 
 
 def icon_button(icon, text, handler, *classes):
-    """icon: a symbolic icon name. The text is the tooltip and accessible label."""
+    """icon: a Lucide name. The text is the tooltip and the accessible label."""
     widget = button(None, handler, "circular", *classes, tooltip_text=text,
                     halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
-    widget.set_icon_name(icon)
+    widget.set_child(ds.Icon(icon, 20))
     widget.set_size_request(ds.TAP, ds.TAP)
     widget.update_property([Gtk.AccessibleProperty.LABEL], [text])
     return widget
