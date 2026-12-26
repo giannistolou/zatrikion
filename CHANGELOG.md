@@ -12,8 +12,9 @@ The app now follows GNOME style, with stock libadwaita instead of a custom theme
 - One-click Rapid 10+0 and Classical 30+0 buttons, and a More button that opens a Quick Match panel with further time controls and a custom one. Blitz and bullet open on lichess.org, where they are always rated, and engine help stays off while they are played.
 - Sounds when a game starts and ends. Preferences → Sounds turns all sounds off.
 - A contact email, zatrikion@brownbear.gr, under Support Questions in the About dialog.
+- After the recent games, older ones are analyzed one at a time in the background. Preferences → Then analyze older games turns this off.
 - A Stop button while stats for older games are being prepared.
-- The logo and links to the website and source code at the bottom of the Play page.
+- A Play page that opens with the logo, your rating and an Online / This Computer switch, with links to the website and source code at the bottom.
 
 ### Changed
 

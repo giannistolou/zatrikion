@@ -6,13 +6,12 @@ import random
 import chess
 from gi.repository import Adw, Gtk
 
-from .. import APP_ID, APP_NAME
 from ..core import variants
 from ..i18n import _
 from . import ds, ratings
 from .friends import Friends
 from .local2 import ask_two_players
-from .names import speed_name
+from .names import site_name, speed_name
 from .pgnopen import ask_pgn
 from .util import on_main, run_async
 from .widgets import button, label
@@ -40,11 +39,17 @@ class PlayPage(Gtk.Stack):
         page = scroller.content
         self.add_named(scroller, "main")
 
-        self._ratings = Adw.PreferencesGroup(title=_("Your ratings"), visible=False)
-        self._rating_tiles = None
-        self._rating_data = None
-        page.append(self._ratings)
-        self.connect("map", lambda _widget: self.show_ratings())
+        self._signed_in, self._is_online = False, True
+        self._logo = Gtk.Image(icon_name="zatrikion-logo", pixel_size=96)
+        self._rating_line = label("", "dimmed", xalign=0.5, visible=False)
+        self._where = Adw.ToggleGroup(halign=Gtk.Align.CENTER, css_classes=["round"],
+                                      margin_top=ds.S3)
+        self._where.add(Adw.Toggle(name="online", label=_("Online")))
+        self._where.add(Adw.Toggle(name="here", label=_("This Computer")))
+        self._where.connect("notify::active-name", lambda *_a: self._show_view())
+        page.append(ds.box(self._logo, label(_("Ready to Play?"), "title-1", xalign=0.5,
+                                             justify=Gtk.Justification.CENTER),
+                           self._rating_line, self._where, gap=ds.S2))
 
         waiting = Adw.PreferencesGroup(visible=False)
         self._waiting = Adw.ActionRow(title=_("Looking for an opponent"))
@@ -54,6 +59,23 @@ class PlayPage(Gtk.Stack):
         waiting.add(self._waiting)
         self._waiting_group = waiting
         page.append(waiting)
+
+        quick = Adw.PreferencesGroup()
+        # One click for the usual rapid and classical games, the rest in a panel.
+        choices = []
+        for speed, minutes, increment in (("rapid", 10, 0), ("classical", 30, 0)):
+            choices.append(button(f"{speed_name(speed)} {minutes}+{increment}",
+                                  lambda m=minutes, i=increment: self._seek(m, i),
+                                  "pill", "suggested-action", hexpand=True))
+        choices.append(button(_("More"), self._quick_match, "pill", hexpand=True))
+        quick.add(ds.row(*choices, gap=ds.S2))
+        page.append(quick)
+
+        self._ratings = Adw.PreferencesGroup(title=_("Your ratings"), visible=False)
+        self._rating_tiles = None
+        self._rating_data = None
+        page.append(self._ratings)
+        self.connect("map", lambda _widget: self.show_ratings())
 
         self._ongoing = Adw.PreferencesGroup(title=_("Your games on Lichess"),
                                              visible=False)
@@ -66,17 +88,6 @@ class PlayPage(Gtk.Stack):
         sign_in.connect("activated", lambda _row: window.sign_in())
         self._sign_in.add(sign_in)
         page.append(self._sign_in)
-
-        quick = Adw.PreferencesGroup()
-        # One click for the usual rapid and classical games, the rest in a panel.
-        choices = []
-        for speed, minutes, increment in (("rapid", 10, 0), ("classical", 30, 0)):
-            choices.append(button(f"{speed_name(speed)} {minutes}+{increment}",
-                                  lambda m=minutes, i=increment: self._seek(m, i),
-                                  "pill", "suggested-action", hexpand=True))
-        choices.append(button(_("More"), self._quick_match, "pill", hexpand=True))
-        quick.add(ds.row(*choices, gap=ds.S2))
-        page.append(quick)
 
         computer = Adw.PreferencesGroup(title=_("Lichess computer"))
         self._level = Adw.SpinRow.new_with_range(1, 8, 1)
@@ -139,8 +150,10 @@ class PlayPage(Gtk.Stack):
         local.add(self._local_color)
         local.add(self._action(_("Play Offline"), self._play_local))
         page.append(local)
+        self._here = (tools, local)
 
         page.append(self._about_group())
+        self._show_view()
         self._signed_in = False
 
     def show_ratings(self):
@@ -157,6 +170,13 @@ class PlayPage(Gtk.Stack):
             self._rating_tiles = ratings.tiles(series)
             self._ratings.add(self._rating_tiles)
         self._ratings.set_visible(bool(series))
+        main = next((e for e in series if (e["source"], e["speed"]) == ("lichess", "rapid")),
+                    series[0] if series else None)
+        if main:
+            self._rating_line.set_label(" ".join((
+                site_name(main["source"]), speed_name(main["speed"]),
+                str(main["games"][-1][1]))))
+        self._rating_line.set_visible(bool(main))
 
     def _play_local(self):
         level = int(self._local_level.get_value())
@@ -167,11 +187,21 @@ class PlayPage(Gtk.Stack):
         self.window.play_local(level, color)
 
     def set_online(self, online):
-        """Offline, only the local game is offered."""
+        """Offline, only the games on this computer are offered."""
+        self._is_online = online
+        self._show_view()
+
+    def _show_view(self):
+        """Lichess or this computer, whichever the switch says."""
+        online = self._is_online and self._where.get_active_name() != "here"
         for group in self._online:
             group.set_visible(online and self._signed_in)
         self._sign_in.set_visible(online and not self._signed_in)
         self._more.set_visible(online)
+        self._ongoing.set_visible(online and bool(self._rows))
+        for group in self._here:
+            group.set_visible(not online)
+        self._where.set_visible(self._is_online)
 
     def _quick_match(self):
         """The panel of time controls. One click starts a game."""
@@ -252,13 +282,8 @@ class PlayPage(Gtk.Stack):
         return row
 
     def _about_group(self):
-        """The app's brand, and where to find it."""
-        logo = Gtk.Image(icon_name="zatrikion-logo", pixel_size=96,
-                         margin_bottom=ds.S2)
-        head = ds.box(logo, label(APP_NAME, "title-2", xalign=0.5),
-                      label("Brown Bear", "dimmed", xalign=0.5),
-                      gap=ds.S1)
-        links = Adw.PreferencesGroup()
+        """Where to find the app."""
+        links = Adw.PreferencesGroup(title="Brown Bear")
         for title, url in ((_("Website"), WEBSITE),
                            (_("Source Code"), f"{WEBSITE}/codebase")):
             row = Adw.ActionRow(title=title, subtitle=url.removeprefix("https://"),
@@ -267,7 +292,7 @@ class PlayPage(Gtk.Stack):
             row.connect("activated", lambda _row, u=url: Gtk.UriLauncher(
                 uri=u).launch(self.window, None, None))
             links.add(row)
-        return ds.box(head, links, gap=ds.S4, margin_top=ds.S4)
+        return links
 
     def _action(self, title, handler):
         row = Adw.ButtonRow(title=title)
@@ -295,13 +320,13 @@ class PlayPage(Gtk.Stack):
         row.connect("activated", lambda _row: self.window.open_game(game_id))
         self._rows[game_id] = row
         self._ongoing.add(row)
-        self._ongoing.set_visible(True)
+        self._show_view()
 
     def remove_game(self, game_id):
         row = self._rows.pop(game_id, None)
         if row:
             self._ongoing.remove(row)
-        self._ongoing.set_visible(bool(self._rows))
+        self._show_view()
 
     # Starting games
 

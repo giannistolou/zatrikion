@@ -191,10 +191,12 @@ class LibraryPage(Gtk.Box):
         text = _("{done} of {total} games analyzed").format(done=done, total=total)
         if running:
             text += ". " + (_("Paused during your live game.") if analyzer.paused
+                            else _("Analyzing older games slowly.") if analyzer.older
                             else _("Working in the background."))
         self._progress.set_text(text)
         self._analyze.set_label(
-            _("Stop Analysis") if running and not self._unqueued() else _("Analyze All"))
+            _("Stop Analysis") if running and not analyzer.older and not self._unqueued()
+            else _("Analyze All"))
 
     def _unqueued(self):
         """Games still needing analysis that are not in the running queue."""
@@ -309,8 +311,8 @@ class LibraryPage(Gtk.Box):
     # Analysis
 
     def analyze_all(self):
-        analyzer = self.window.analyzer
-        if analyzer and analyzer.active and not analyzer.stopped and not self._unqueued():
+        analyzer = self.window.analyzing()
+        if analyzer and not analyzer.older and not self._unqueued():
             self.window.stop_analysis()
             self.refresh_rows()
             return
@@ -320,4 +322,5 @@ class LibraryPage(Gtk.Box):
         if not pending:
             self.window.toast(_("Every game is already analyzed."))
             return
+        self.window.stop_older()  # restart at full speed
         self.window.analyze(pending, self.window.settings["workers"])

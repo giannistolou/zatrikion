@@ -40,6 +40,7 @@ class Window(Adw.ApplicationWindow):
         self._signing_in = None
         self.analyzer = None
         self._auto_stopped = False
+        self._unreadable = set()  # games analysis gave up on
 
         self._toasts = Adw.ToastOverlay()
         self._navigation = Adw.NavigationView()
@@ -171,6 +172,7 @@ class Window(Adw.ApplicationWindow):
         if self._events:
             self._events.close()
         self.play.cancel_pending()
+        self._auto_stopped = True
         if self.analyzer:
             self.analyzer.stop()
         self.library.close()
@@ -321,10 +323,15 @@ class Window(Adw.ApplicationWindow):
 
     # Background analysis
 
-    def analyze(self, ids, workers):
+    def analyzing(self):
+        """The running batch, or None."""
+        batch = self.analyzer
+        return batch if batch and batch.active and not batch.stopped else None
+
+    def analyze(self, ids, workers, first=False):
         """Queue games, starting the engines if they are idle."""
-        if self.analyzer and self.analyzer.active and not self.analyzer.stopped:
-            self.analyzer.add(ids)
+        if self.analyzing():
+            self.analyzer.add(ids, first)
         else:
             path = self.engine_path()
             if not path or not ids:
@@ -341,12 +348,29 @@ class Window(Adw.ApplicationWindow):
         self.library.refresh_rows()
 
     def auto_analyze(self):
-        """Quietly review the newest games, on half the chosen engines."""
-        if (self.settings["auto_analyze"] and not self._auto_stopped
+        """Quietly review the newest games, on half the chosen engines, then
+        the older ones on a single engine."""
+        if not (self.settings["auto_analyze"] and not self._auto_stopped
                 and find_engine(self.settings["engine_path"])):
-            ids = self.store.recent_pending(self.settings["auto_count"])
+            return
+        ids = [i for i in self.store.recent_pending(self.settings["auto_count"])
+               if i not in self._unreadable]
+        if ids:  # new games go ahead of the backlog
+            self.analyze(ids, max(1, self.settings["workers"] // 2), first=True)
+        elif self.settings["analyze_older"] and not self.analyzing():
+            ids = [i for i in self.store.pending() if i not in self._unreadable]
             if ids:
-                self.analyze(ids, max(1, self.settings["workers"] // 2))
+                self.analyze(ids, 1)
+                if self.analyzer:
+                    self.analyzer.older = True
+                    self.library.show_progress()
+
+    def stop_older(self):
+        """Stop the slow pass over old games, and only that."""
+        if self.analyzing() and self.analyzer.older:
+            self.analyzer.stop()
+            self.library.show_progress()
+            self.library.refresh_rows()
 
     def stop_analysis(self):
         self._auto_stopped = True  # stays stopped until asked again
@@ -361,12 +385,16 @@ class Window(Adw.ApplicationWindow):
             review.refresh()
 
     def _analysis_finished(self, error):
+        if self.analyzer:
+            self._unreadable |= self.analyzer.failed
         self.library.show_progress()
         self.library.refresh_rows()
         if self.stats.get_mapped():
             self.stats.reload()
         if error:
             self.toast(error)
+        elif not self.analyzing():
+            self.auto_analyze()  # on to the older games
 
     def engine_allowed(self):
         if self.live_games:
@@ -515,6 +543,20 @@ class Window(Adw.ApplicationWindow):
 
         auto.connect("notify::active", switched)
         engine.add(auto)
+        older = Adw.SwitchRow(title=_("Then analyze older games"),
+                              subtitle=_("One at a time, while the app is open"),
+                              active=self.settings["analyze_older"])
+
+        def older_switched(row, _param):
+            self.settings["analyze_older"] = row.get_active()
+            if row.get_active():
+                self._auto_stopped = False
+                self.auto_analyze()
+            else:
+                self.stop_older()
+
+        older.connect("notify::active", older_switched)
+        engine.add(older)
         for key, title, low, high in (("auto_count", _("Recent games to analyze"), 10, 500),
                                       ("depth", _("Depth"), 8, 24),
                                       ("workers", _("Games at a time"), 1, 32)):

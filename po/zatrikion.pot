@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: zatrikion\n"
 "Report-Msgid-Bugs-To: https://github.com/giannistolou/zatrikion/issues\n"
-"POT-Creation-Date: 2026-12-26 20:04+0200\n"
+"POT-Creation-Date: 2026-12-26 20:14+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -64,14 +64,14 @@ msgstr ""
 #: zatrikion/core/explain.py:21 zatrikion/core/pgn.py:32
 #: zatrikion/ui/game.py:128 zatrikion/ui/local2.py:87
 #: zatrikion/ui/local2.py:169 zatrikion/ui/local2.py:268
-#: zatrikion/ui/play.py:138 zatrikion/ui/review.py:399
+#: zatrikion/ui/play.py:149 zatrikion/ui/review.py:399
 msgid "White"
 msgstr ""
 
 #: zatrikion/core/explain.py:21 zatrikion/core/pgn.py:33
 #: zatrikion/ui/game.py:128 zatrikion/ui/local2.py:87
 #: zatrikion/ui/local2.py:169 zatrikion/ui/local2.py:268
-#: zatrikion/ui/play.py:138 zatrikion/ui/review.py:399
+#: zatrikion/ui/play.py:149 zatrikion/ui/review.py:399
 msgid "Black"
 msgstr ""
 
@@ -190,7 +190,7 @@ msgstr ""
 msgid "Standard"
 msgstr ""
 
-#: zatrikion/ui/app.py:70
+#: zatrikion/ui/app.py:71
 msgid ""
 "A side project. Play on Lichess, solve Lichess puzzles and review your games "
 "with Stockfish. Not affiliated with Lichess or Chess.com."
@@ -275,7 +275,7 @@ msgid ""
 "your own {name} account, and count against your plan. Usernames are not sent."
 msgstr ""
 
-#: zatrikion/ui/coach.py:53 zatrikion/ui/local2.py:38 zatrikion/ui/play.py:52
+#: zatrikion/ui/coach.py:53 zatrikion/ui/local2.py:38 zatrikion/ui/play.py:57
 msgid "Cancel"
 msgstr ""
 
@@ -326,7 +326,7 @@ msgstr ""
 msgid "Playing"
 msgstr ""
 
-#: zatrikion/ui/friends.py:75
+#: zatrikion/ui/friends.py:75 zatrikion/ui/play.py:47
 msgid "Online"
 msgstr ""
 
@@ -380,17 +380,17 @@ msgid "Game over"
 msgstr ""
 
 #: zatrikion/ui/game.py:67 zatrikion/ui/review.py:176
-#: zatrikion/ui/window.py:553
+#: zatrikion/ui/window.py:595
 msgid "First move"
 msgstr ""
 
 #: zatrikion/ui/game.py:68 zatrikion/ui/review.py:177
-#: zatrikion/ui/window.py:551
+#: zatrikion/ui/window.py:593
 msgid "Previous move"
 msgstr ""
 
 #: zatrikion/ui/game.py:69 zatrikion/ui/review.py:183
-#: zatrikion/ui/window.py:552
+#: zatrikion/ui/window.py:594
 msgid "Next move"
 msgstr ""
 
@@ -532,11 +532,11 @@ msgid "Search players or openings"
 msgstr ""
 
 #: zatrikion/ui/library.py:40 zatrikion/ui/library.py:80
-#: zatrikion/ui/library.py:297
+#: zatrikion/ui/library.py:299
 msgid "Import Games"
 msgstr ""
 
-#: zatrikion/ui/library.py:41 zatrikion/ui/library.py:197
+#: zatrikion/ui/library.py:41 zatrikion/ui/library.py:199
 msgid "Analyze All"
 msgstr ""
 
@@ -618,48 +618,52 @@ msgid "Paused during your live game."
 msgstr ""
 
 #: zatrikion/ui/library.py:194
+msgid "Analyzing older games slowly."
+msgstr ""
+
+#: zatrikion/ui/library.py:195
 msgid "Working in the background."
 msgstr ""
 
-#: zatrikion/ui/library.py:197
+#: zatrikion/ui/library.py:198
 msgid "Stop Analysis"
 msgstr ""
 
-#: zatrikion/ui/library.py:232
+#: zatrikion/ui/library.py:234
 msgid "Stop Import"
 msgstr ""
 
-#: zatrikion/ui/library.py:234
+#: zatrikion/ui/library.py:236
 msgid "Importing"
 msgstr ""
 
-#: zatrikion/ui/library.py:261
+#: zatrikion/ui/library.py:263
 #, python-brace-format
 msgid "Importing from {source}: {count} new"
 msgstr ""
 
-#: zatrikion/ui/library.py:292
+#: zatrikion/ui/library.py:294
 #, python-brace-format
 msgid "Last checked {time}. New games are checked every 15 minutes."
 msgstr ""
 
-#: zatrikion/ui/library.py:305
+#: zatrikion/ui/library.py:307
 #, python-brace-format
 msgid "{n} new game."
 msgid_plural "{n} new games."
 msgstr[0] ""
 msgstr[1] ""
 
-#: zatrikion/ui/library.py:321
+#: zatrikion/ui/library.py:323
 msgid "Every game is already analyzed."
 msgstr ""
 
-#: zatrikion/ui/local2.py:27 zatrikion/ui/play.py:249
+#: zatrikion/ui/local2.py:27 zatrikion/ui/play.py:279
 msgid "Variant"
 msgstr ""
 
 #: zatrikion/ui/local2.py:30 zatrikion/ui/local2.py:185
-#: zatrikion/ui/play.py:243 zatrikion/ui/stats.py:337
+#: zatrikion/ui/play.py:273 zatrikion/ui/stats.py:337
 msgid "Clock"
 msgstr ""
 
@@ -671,11 +675,11 @@ msgstr ""
 msgid "Turn the board after each move"
 msgstr ""
 
-#: zatrikion/ui/local2.py:37 zatrikion/ui/local2.py:58 zatrikion/ui/play.py:121
+#: zatrikion/ui/local2.py:37 zatrikion/ui/local2.py:58 zatrikion/ui/play.py:132
 msgid "Two players"
 msgstr ""
 
-#: zatrikion/ui/local2.py:39 zatrikion/ui/play.py:121
+#: zatrikion/ui/local2.py:39 zatrikion/ui/play.py:132
 msgid "Start"
 msgstr ""
 
@@ -701,7 +705,7 @@ msgid "Black wins"
 msgstr ""
 
 #: zatrikion/ui/local2.py:198 zatrikion/ui/local2.py:279
-#: zatrikion/ui/window.py:556
+#: zatrikion/ui/window.py:598
 msgid "Pause"
 msgstr ""
 
@@ -713,8 +717,8 @@ msgstr ""
 msgid "Press Space or your side when you have moved."
 msgstr ""
 
-#: zatrikion/ui/local2.py:207 zatrikion/ui/play.py:123
-#: zatrikion/ui/window.py:555
+#: zatrikion/ui/local2.py:207 zatrikion/ui/play.py:134
+#: zatrikion/ui/window.py:597
 msgid "Chess clock"
 msgstr ""
 
@@ -813,7 +817,7 @@ msgid_plural "{n} games"
 msgstr[0] ""
 msgstr[1] ""
 
-#: zatrikion/ui/mistakes.py:81 zatrikion/ui/window.py:529
+#: zatrikion/ui/mistakes.py:81 zatrikion/ui/window.py:571
 msgid "Coach"
 msgstr ""
 
@@ -929,11 +933,11 @@ msgstr ""
 msgid "This computer"
 msgstr ""
 
-#: zatrikion/ui/pgnopen.py:18 zatrikion/ui/play.py:125
+#: zatrikion/ui/pgnopen.py:18 zatrikion/ui/play.py:136
 msgid "Analyze a game"
 msgstr ""
 
-#: zatrikion/ui/pgnopen.py:21 zatrikion/ui/play.py:125
+#: zatrikion/ui/pgnopen.py:21 zatrikion/ui/play.py:136
 msgid "Open PGN"
 msgstr ""
 
@@ -1016,172 +1020,180 @@ msgstr ""
 msgid "Place a {piece}"
 msgstr ""
 
-#: zatrikion/ui/play.py:43
-msgid "Your ratings"
+#: zatrikion/ui/play.py:48
+msgid "This Computer"
 msgstr ""
 
-#: zatrikion/ui/play.py:50 zatrikion/ui/play.py:343
+#: zatrikion/ui/play.py:50
+msgid "Ready to Play?"
+msgstr ""
+
+#: zatrikion/ui/play.py:55 zatrikion/ui/play.py:368
 msgid "Looking for an opponent"
 msgstr ""
 
-#: zatrikion/ui/play.py:58
-msgid "Your games on Lichess"
-msgstr ""
-
-#: zatrikion/ui/play.py:63
-msgid "Play on Lichess"
-msgstr ""
-
-#: zatrikion/ui/play.py:64
-msgid "Sign in in your browser to play people online."
-msgstr ""
-
-#: zatrikion/ui/play.py:65 zatrikion/ui/window.py:75
-msgid "Sign In to Lichess"
-msgstr ""
-
-#: zatrikion/ui/play.py:77
+#: zatrikion/ui/play.py:70
 msgid "More"
 msgstr ""
 
-#: zatrikion/ui/play.py:81
+#: zatrikion/ui/play.py:74
+msgid "Your ratings"
+msgstr ""
+
+#: zatrikion/ui/play.py:80
+msgid "Your games on Lichess"
+msgstr ""
+
+#: zatrikion/ui/play.py:85
+msgid "Play on Lichess"
+msgstr ""
+
+#: zatrikion/ui/play.py:86
+msgid "Sign in in your browser to play people online."
+msgstr ""
+
+#: zatrikion/ui/play.py:87 zatrikion/ui/window.py:76
+msgid "Sign In to Lichess"
+msgstr ""
+
+#: zatrikion/ui/play.py:92
 msgid "Lichess computer"
 msgstr ""
 
-#: zatrikion/ui/play.py:83
+#: zatrikion/ui/play.py:94
 msgid "Level"
 msgstr ""
 
-#: zatrikion/ui/play.py:88
+#: zatrikion/ui/play.py:99
 msgid "Start Game on Lichess"
 msgstr ""
 
-#: zatrikion/ui/play.py:91
+#: zatrikion/ui/play.py:102
 msgid "Challenge a Lichess player"
 msgstr ""
 
-#: zatrikion/ui/play.py:92 zatrikion/ui/welcome.py:12
-#: zatrikion/ui/window.py:457
+#: zatrikion/ui/play.py:103 zatrikion/ui/welcome.py:12
+#: zatrikion/ui/window.py:485
 msgid "Lichess username"
 msgstr ""
 
-#: zatrikion/ui/play.py:95 zatrikion/ui/play.py:191 zatrikion/ui/puzzles.py:47
+#: zatrikion/ui/play.py:106 zatrikion/ui/play.py:221 zatrikion/ui/puzzles.py:47
 msgid "Rated"
 msgstr ""
 
-#: zatrikion/ui/play.py:99
+#: zatrikion/ui/play.py:110
 msgid "Send Challenge"
 msgstr ""
 
-#: zatrikion/ui/play.py:105
+#: zatrikion/ui/play.py:116
 msgid "More on Lichess"
 msgstr ""
 
-#: zatrikion/ui/play.py:106
+#: zatrikion/ui/play.py:117
 msgid "Tournaments"
 msgstr ""
 
-#: zatrikion/ui/play.py:118
+#: zatrikion/ui/play.py:129
 msgid "On this computer"
 msgstr ""
 
-#: zatrikion/ui/play.py:119
+#: zatrikion/ui/play.py:130
 msgid "These work without a connection or an account."
 msgstr ""
 
-#: zatrikion/ui/play.py:121
+#: zatrikion/ui/play.py:132
 msgid "Pass the computer between turns"
 msgstr ""
 
-#: zatrikion/ui/play.py:123
+#: zatrikion/ui/play.py:134
 msgid "For a game on a real board"
 msgstr ""
 
-#: zatrikion/ui/play.py:123
+#: zatrikion/ui/play.py:134
 msgid "Open"
 msgstr ""
 
-#: zatrikion/ui/play.py:125
+#: zatrikion/ui/play.py:136
 msgid "Open or paste a PGN"
 msgstr ""
 
-#: zatrikion/ui/play.py:132
+#: zatrikion/ui/play.py:143
 msgid "Play Stockfish"
 msgstr ""
 
-#: zatrikion/ui/play.py:134
+#: zatrikion/ui/play.py:145
 msgid "Strength"
 msgstr ""
 
-#: zatrikion/ui/play.py:137
+#: zatrikion/ui/play.py:148
 msgid "You play"
 msgstr ""
 
-#: zatrikion/ui/play.py:138
+#: zatrikion/ui/play.py:149
 msgid "A random color"
 msgstr ""
 
-#: zatrikion/ui/play.py:140
+#: zatrikion/ui/play.py:151
 msgid "Play Offline"
 msgstr ""
 
-#: zatrikion/ui/play.py:179
+#: zatrikion/ui/play.py:209
 msgid "Quick Match"
 msgstr ""
 
-#: zatrikion/ui/play.py:211
+#: zatrikion/ui/play.py:241
 msgid "Always rated, in your browser"
 msgstr ""
 
-#: zatrikion/ui/play.py:218
+#: zatrikion/ui/play.py:248
 msgid "Custom time"
 msgstr ""
 
-#: zatrikion/ui/play.py:220
+#: zatrikion/ui/play.py:250
 msgid "Minutes"
 msgstr ""
 
-#: zatrikion/ui/play.py:223
+#: zatrikion/ui/play.py:253
 msgid "Increment in seconds"
 msgstr ""
 
-#: zatrikion/ui/play.py:226
+#: zatrikion/ui/play.py:256
 msgid "Start Game"
 msgstr ""
 
-#: zatrikion/ui/play.py:262
+#: zatrikion/ui/play.py:287
 msgid "Website"
 msgstr ""
 
-#: zatrikion/ui/play.py:263
+#: zatrikion/ui/play.py:288
 msgid "Source Code"
 msgstr ""
 
-#: zatrikion/ui/play.py:292
+#: zatrikion/ui/play.py:317
 msgid "Your turn"
 msgstr ""
 
-#: zatrikion/ui/play.py:292
+#: zatrikion/ui/play.py:317
 msgid "Waiting"
 msgstr ""
 
-#: zatrikion/ui/play.py:318
+#: zatrikion/ui/play.py:343
 msgid "Challenge declined."
 msgstr ""
 
-#: zatrikion/ui/play.py:357
+#: zatrikion/ui/play.py:382
 msgid "Type a Lichess username first."
 msgstr ""
 
-#: zatrikion/ui/play.py:363 zatrikion/ui/play.py:388
+#: zatrikion/ui/play.py:388 zatrikion/ui/play.py:413
 msgid "Waiting for your opponent"
 msgstr ""
 
-#: zatrikion/ui/play.py:389
+#: zatrikion/ui/play.py:414
 msgid "Rematch offered. It starts when your opponent accepts."
 msgstr ""
 
-#: zatrikion/ui/play.py:394
+#: zatrikion/ui/play.py:419
 msgid "Rematch offered."
 msgstr ""
 
@@ -1265,7 +1277,7 @@ msgstr ""
 msgid "Daily Puzzle"
 msgstr ""
 
-#: zatrikion/ui/puzzles.py:67 zatrikion/ui/window.py:467
+#: zatrikion/ui/puzzles.py:67 zatrikion/ui/window.py:495
 msgid "Theme"
 msgstr ""
 
@@ -1349,7 +1361,7 @@ msgstr ""
 msgid "Rating"
 msgstr ""
 
-#: zatrikion/ui/ratings.py:139 zatrikion/ui/window.py:58
+#: zatrikion/ui/ratings.py:139 zatrikion/ui/window.py:59
 msgid "Games"
 msgstr ""
 
@@ -1430,7 +1442,7 @@ msgstr ""
 msgid "Play the game"
 msgstr ""
 
-#: zatrikion/ui/review.py:184 zatrikion/ui/window.py:554
+#: zatrikion/ui/review.py:184 zatrikion/ui/window.py:596
 msgid "Last move"
 msgstr ""
 
@@ -1795,7 +1807,7 @@ msgstr ""
 msgid "Games won on time"
 msgstr ""
 
-#: zatrikion/ui/welcome.py:13 zatrikion/ui/window.py:458
+#: zatrikion/ui/welcome.py:13 zatrikion/ui/window.py:486
 msgid "Chess.com username"
 msgstr ""
 
@@ -1821,7 +1833,7 @@ msgstr ""
 msgid "Skip for Now"
 msgstr ""
 
-#: zatrikion/ui/welcome.py:50 zatrikion/ui/window.py:456
+#: zatrikion/ui/welcome.py:50 zatrikion/ui/window.py:484
 msgid "Accounts"
 msgstr ""
 
@@ -1837,159 +1849,167 @@ msgstr ""
 msgid "No account has that name. Check the spelling."
 msgstr ""
 
-#: zatrikion/ui/window.py:56
+#: zatrikion/ui/window.py:57
 msgid "Play"
 msgstr ""
 
-#: zatrikion/ui/window.py:57
+#: zatrikion/ui/window.py:58
 msgid "Puzzles"
 msgstr ""
 
-#: zatrikion/ui/window.py:59
+#: zatrikion/ui/window.py:60
 msgid "Stats"
 msgstr ""
 
-#: zatrikion/ui/window.py:76
+#: zatrikion/ui/window.py:77
 msgid "Sign Out"
 msgstr ""
 
-#: zatrikion/ui/window.py:78
+#: zatrikion/ui/window.py:79
 msgid "Chess Usernames"
 msgstr ""
 
-#: zatrikion/ui/window.py:80 zatrikion/ui/window.py:548
+#: zatrikion/ui/window.py:81 zatrikion/ui/window.py:590
 msgid "Preferences"
 msgstr ""
 
-#: zatrikion/ui/window.py:81 zatrikion/ui/window.py:549
+#: zatrikion/ui/window.py:82 zatrikion/ui/window.py:591
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: zatrikion/ui/window.py:82
+#: zatrikion/ui/window.py:83
 msgid "About Zatrikion"
 msgstr ""
 
-#: zatrikion/ui/window.py:86 zatrikion/ui/window.py:87
+#: zatrikion/ui/window.py:87 zatrikion/ui/window.py:88
 msgid "Main menu"
 msgstr ""
 
-#: zatrikion/ui/window.py:92
+#: zatrikion/ui/window.py:93
 msgid "You are offline. Play Stockfish here, or review your games."
 msgstr ""
 
-#: zatrikion/ui/window.py:193
+#: zatrikion/ui/window.py:195
 msgid "Finish signing in in your browser."
 msgstr ""
 
-#: zatrikion/ui/window.py:201
+#: zatrikion/ui/window.py:203
 msgid "No keyring found. You will need to sign in again next time."
 msgstr ""
 
-#: zatrikion/ui/window.py:270
+#: zatrikion/ui/window.py:272
 msgid "Opponent"
 msgstr ""
 
-#: zatrikion/ui/window.py:299
+#: zatrikion/ui/window.py:301
 #, python-brace-format
 msgid "{name} challenged you. Answer on lichess.org."
 msgstr ""
 
-#: zatrikion/ui/window.py:373
+#: zatrikion/ui/window.py:401
 msgid "Finish your live game first. Engine help is not allowed."
 msgstr ""
 
-#: zatrikion/ui/window.py:385
+#: zatrikion/ui/window.py:413
 msgid "Stockfish not found. Install it, or set its path in Preferences."
 msgstr ""
 
-#: zatrikion/ui/window.py:440
+#: zatrikion/ui/window.py:468
 msgid "This game cannot be analyzed."
 msgstr ""
 
-#: zatrikion/ui/window.py:456
+#: zatrikion/ui/window.py:484
 msgid "Used to import your finished games."
 msgstr ""
 
-#: zatrikion/ui/window.py:465
+#: zatrikion/ui/window.py:493
 msgid "Appearance"
 msgstr ""
 
-#: zatrikion/ui/window.py:468
+#: zatrikion/ui/window.py:496
 msgid "Follow the system"
 msgstr ""
 
-#: zatrikion/ui/window.py:468
+#: zatrikion/ui/window.py:496
 msgid "Light"
 msgstr ""
 
-#: zatrikion/ui/window.py:468
+#: zatrikion/ui/window.py:496
 msgid "Dark"
 msgstr ""
 
-#: zatrikion/ui/window.py:477
+#: zatrikion/ui/window.py:505
 msgid "Show chat in Lichess games"
 msgstr ""
 
-#: zatrikion/ui/window.py:488
+#: zatrikion/ui/window.py:516
 msgid "Sounds"
 msgstr ""
 
-#: zatrikion/ui/window.py:498
+#: zatrikion/ui/window.py:526
 msgid "Analysis"
 msgstr ""
 
-#: zatrikion/ui/window.py:499
+#: zatrikion/ui/window.py:527
 msgid "Higher depth is more accurate and much slower."
 msgstr ""
 
-#: zatrikion/ui/window.py:500
+#: zatrikion/ui/window.py:528
 msgid "Stockfish path (empty finds it)"
 msgstr ""
 
-#: zatrikion/ui/window.py:505
+#: zatrikion/ui/window.py:533
 msgid "Analyze recent games automatically"
 msgstr ""
 
-#: zatrikion/ui/window.py:518
+#: zatrikion/ui/window.py:546
+msgid "Then analyze older games"
+msgstr ""
+
+#: zatrikion/ui/window.py:547
+msgid "One at a time, while the app is open"
+msgstr ""
+
+#: zatrikion/ui/window.py:560
 msgid "Recent games to analyze"
 msgstr ""
 
-#: zatrikion/ui/window.py:519
+#: zatrikion/ui/window.py:561
 msgid "Depth"
 msgstr ""
 
-#: zatrikion/ui/window.py:520
+#: zatrikion/ui/window.py:562
 msgid "Games at a time"
 msgstr ""
 
-#: zatrikion/ui/window.py:530
+#: zatrikion/ui/window.py:572
 msgid "Uses your own account and plan. Your facts are sent online."
 msgstr ""
 
-#: zatrikion/ui/window.py:534
+#: zatrikion/ui/window.py:576
 msgid "Ask for advice with"
 msgstr ""
 
-#: zatrikion/ui/window.py:535
+#: zatrikion/ui/window.py:577
 msgid "Off"
 msgstr ""
 
-#: zatrikion/ui/window.py:541
+#: zatrikion/ui/window.py:583
 msgid "Claude Code or Codex not found"
 msgstr ""
 
-#: zatrikion/ui/window.py:548
+#: zatrikion/ui/window.py:590
 msgid "General"
 msgstr ""
 
-#: zatrikion/ui/window.py:550
+#: zatrikion/ui/window.py:592
 msgid "Quit"
 msgstr ""
 
-#: zatrikion/ui/window.py:551
+#: zatrikion/ui/window.py:593
 msgid "Game Review"
 msgstr ""
 
-#: zatrikion/ui/window.py:555
+#: zatrikion/ui/window.py:597
 msgid "I have moved"
 msgstr ""
